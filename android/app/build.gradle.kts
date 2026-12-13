@@ -23,8 +23,12 @@ android {
 
     // The prototype is owned by the design track and is packaged as-is, never copied
     // or edited here. Android-owned assets live under src/main/assets/tlp/.
+    val prototypeDir = file("$rootDir/../prototype")
+    require(prototypeDir.resolve("index.html").isFile) {
+        "prototype/index.html not found at $prototypeDir — the launcher has nothing to show."
+    }
     sourceSets.getByName("main") {
-        assets.srcDirs("src/main/assets", "$rootDir/../prototype")
+        assets.srcDirs("src/main/assets", prototypeDir)
     }
 
     buildTypes {
