@@ -1,0 +1,88 @@
+package com.longestpipe.tlp.bridge
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class BridgeProtocolTest {
+
+    private fun accepted(json: String): BridgeAction {
+        val r = BridgeProtocol.parse(json)
+        assertTrue("expected Accepted for $json but got $r", r is ParseResult.Accepted)
+        return (r as ParseResult.Accepted).action
+    }
+
+    private fun rejected(json: String?) {
+        val r = BridgeProtocol.parse(json)
+        assertTrue("expected Rejected for $json but got $r", r is ParseResult.Rejected)
+    }
+
+    @Test fun openAppWithoutPackageShowsList() {
+        assertEquals(BridgeAction.OpenAppList, accepted("""{"version":1,"type":"openApp","payload":{}}"""))
+    }
+
+    @Test fun missingPayloadIsEmptyPayload() {
+        assertEquals(BridgeAction.OpenAppList, accepted("""{"version":1,"type":"openApp"}"""))
+    }
+
+    @Test fun openAppWithValidPackage() {
+        assertEquals(
+            BridgeAction.OpenApp("com.android.dialer"),
+            accepted("""{"version":1,"type":"openApp","payload":{"package":"com.android.dialer"}}"""),
+        )
+    }
+
+    @Test fun openAppRejectsNonPackageStrings() {
+        listOf(
+            "dialer",
+            "com.android.dialer/.Main",
+            "https://example.com",
+            "com..double",
+            "1com.start.digit",
+            "com.android.dialer; rm -rf /",
+            "",
+        ).forEach { rejected("""{"version":1,"type":"openApp","payload":{"package":${org.json.JSONObject.quote(it)}}}""") }
+    }
+
+    @Test fun openAppRejectsNonStringPackage() {
+        rejected("""{"version":1,"type":"openApp","payload":{"package":42}}""")
+    }
+
+    @Test fun broadcastMinutesFromPrototype() {
+        listOf(10, 20, 30).forEach {
+            assertEquals(BridgeAction.Broadcast(it), accepted("""{"version":1,"type":"broadcast","payload":{"minutes":$it}}"""))
+        }
+    }
+
+    @Test fun broadcastRejectsOutOfRangeOrNonInteger() {
+        rejected("""{"version":1,"type":"broadcast","payload":{"minutes":0}}""")
+        rejected("""{"version":1,"type":"broadcast","payload":{"minutes":999}}""")
+        rejected("""{"version":1,"type":"broadcast","payload":{"minutes":"10"}}""")
+        rejected("""{"version":1,"type":"broadcast","payload":{"minutes":10.5}}""")
+        rejected("""{"version":1,"type":"broadcast","payload":{}}""")
+    }
+
+    @Test fun mockTypesAccepted() {
+        assertEquals(BridgeAction.Capture, accepted("""{"version":1,"type":"capture","payload":{}}"""))
+        assertEquals(BridgeAction.OpenArchive, accepted("""{"version":1,"type":"openArchive","payload":{}}"""))
+        assertEquals(BridgeAction.Assistant, accepted("""{"version":1,"type":"assistant","payload":{}}"""))
+    }
+
+    @Test fun envelopeValidation() {
+        rejected(null)
+        rejected("")
+        rejected("not json")
+        rejected("[]")
+        rejected("""{"type":"openApp","payload":{}}""")
+        rejected("""{"version":2,"type":"openApp","payload":{}}""")
+        rejected("""{"version":"1","type":"openApp","payload":{}}""")
+        rejected("""{"version":1,"payload":{}}""")
+        rejected("""{"version":1,"type":"shell","payload":{"cmd":"ls"}}""")
+        rejected("""{"version":1,"type":"openApp","payload":"com.android.dialer"}""")
+    }
+
+    @Test fun oversizedMessageRejected() {
+        val big = "x".repeat(BridgeProtocol.MAX_MESSAGE_CHARS)
+        rejected("""{"version":1,"type":"capture","payload":{"pad":"$big"}}""")
+    }
+}

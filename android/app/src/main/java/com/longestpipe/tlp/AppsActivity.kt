@@ -1,0 +1,148 @@
+package com.longestpipe.tlp
+
+import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
+import android.widget.AbsListView
+import android.widget.BaseAdapter
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ListView
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import com.longestpipe.tlp.apps.AppCatalog
+import com.longestpipe.tlp.apps.AppEntry
+import com.longestpipe.tlp.apps.Essential
+
+/**
+ * The Apps chamber: a finite, alphabetical list of installed launchable apps,
+ * with essential functions pinned at the top. Tap to open, long-press for app info.
+ * Back (or the return row) goes back to the pipe; Home goes to the central junction.
+ */
+class AppsActivity : ComponentActivity() {
+
+    private sealed interface Row {
+        data class Header(val text: String) : Row
+        data class Ess(val essential: Essential) : Row
+        data class App(val entry: AppEntry) : Row
+    }
+
+    private var all: List<AppEntry> = emptyList()
+    private var filter = ""
+    private val adapter = RowAdapter()
+    private lateinit var count: android.widget.TextView
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val pad = Ui.dp(this, 9f)
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Ui.BLACK)
+            setPadding(pad, pad, pad, 0)
+        }
+        root.addView(Ui.button(this, "← RETURN TO PIPE") { finish() })
+        count = Ui.text(this, "", 10f, Ui.DIM).apply { setPadding(0, pad, 0, pad) }
+        root.addView(count)
+
+        val search = EditText(this).apply {
+            hint = "FILTER"
+            setHintTextColor(Ui.DIM)
+            setTextColor(Ui.WHITE)
+            typeface = android.graphics.Typeface.MONOSPACE
+            textSize = 14f
+            isSingleLine = true
+            imeOptions = EditorInfo.IME_ACTION_DONE
+            background = Ui.outline()
+            setPadding(pad, 0, pad, 0)
+            minHeight = Ui.dp(this@AppsActivity, 44f)
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
+                override fun afterTextChanged(s: Editable?) {
+                    filter = s?.toString().orEmpty().trim()
+                    refresh()
+                }
+            })
+        }
+        root.addView(search)
+
+        val list = ListView(this).apply {
+            adapter = this@AppsActivity.adapter
+            divider = null
+            setBackgroundColor(Ui.BLACK)
+            isFastScrollEnabled = true
+            setOnItemClickListener { _, _, pos, _ -> onRowClick(this@AppsActivity.adapter.getItem(pos)) }
+            setOnItemLongClickListener { _, _, pos, _ ->
+                (this@AppsActivity.adapter.getItem(pos) as? Row.App)?.let { AppCatalog.openDetails(this@AppsActivity, it.entry); true } ?: false
+            }
+        }
+        root.addView(list, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        setContentView(root)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Reload on every visit so installs/uninstalls show up without a listener service.
+        all = AppCatalog.load(this)
+        refresh()
+    }
+
+    private fun refresh() {
+        val apps = if (filter.isEmpty()) all else all.filter { it.label.contains(filter, ignoreCase = true) }
+        val rows = buildList {
+            if (filter.isEmpty()) {
+                add(Row.Header("ESSENTIALS"))
+                Essential.entries.forEach { add(Row.Ess(it)) }
+            }
+            add(Row.Header("INSTALLED"))
+            apps.forEach { add(Row.App(it)) }
+        }
+        count.text = "▦ APPS / ${all.size} INSTALLED"
+        adapter.submit(rows)
+    }
+
+    private fun onRowClick(row: Row) {
+        val ok = when (row) {
+            is Row.Header -> return
+            is Row.Ess -> row.essential.open(this)
+            is Row.App -> AppCatalog.launch(this, row.entry)
+        }
+        if (!ok) Toast.makeText(this, "UNAVAILABLE", Toast.LENGTH_SHORT).show()
+    }
+
+    private inner class RowAdapter : BaseAdapter() {
+        private var rows: List<Row> = emptyList()
+
+        fun submit(next: List<Row>) { rows = next; notifyDataSetChanged() }
+
+        override fun getCount() = rows.size
+        override fun getItem(position: Int): Row = rows[position]
+        override fun getItemId(position: Int) = position.toLong()
+        override fun getViewTypeCount() = 2
+        override fun getItemViewType(position: Int) = if (rows[position] is Row.Header) 0 else 1
+        override fun isEnabled(position: Int) = rows[position] !is Row.Header
+
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+            val row = rows[position]
+            val ctx = this@AppsActivity
+            val tv = (convertView as? android.widget.TextView) ?: if (row is Row.Header) {
+                Ui.text(ctx, "", 10f, Ui.DIM).apply {
+                    setPadding(0, Ui.dp(ctx, 12f), 0, Ui.dp(ctx, 6f))
+                }
+            } else {
+                Ui.button(ctx, "") {}.apply { isClickable = false; isFocusable = false }
+            }
+            tv.layoutParams = AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            tv.text = when (row) {
+                is Row.Header -> row.text
+                is Row.Ess -> row.essential.label
+                is Row.App -> row.entry.label
+            }
+            return tv
+        }
+    }
+}

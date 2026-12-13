@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="tlp_black">#FF0B0B0B</color>
+    <color name="tlp_white">#FFF2F1E9</color>
+
+    <style name="Theme.TLP" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/tlp_black</item>
+        <item name="android:colorBackground">@color/tlp_black</item>
+        <item name="android:statusBarColor">@color/tlp_black</item>
+        <item name="android:navigationBarColor">@color/tlp_black</item>
+        <item name="android:textColor">@color/tlp_white</item>
+        <item name="android:fontFamily">monospace</item>
+    </style>
+</resources>
