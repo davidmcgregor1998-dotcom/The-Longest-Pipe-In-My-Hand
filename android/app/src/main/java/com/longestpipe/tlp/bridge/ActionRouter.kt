@@ -19,7 +19,7 @@ import com.longestpipe.tlp.inspiration.InspirationActivity
  * Live: openApp (list and launch), openEssential (camera/messages/calls),
  * capture (append-only notes, voice recording), inspiration (daily item),
  * broadcast (terminal with explicit start; nothing blocked),
- * openMusic (chosen player / saved recordings), assistant (chosen app handoff).
+ * openMusic (chosen player / saved recordings), openMusicService (allowlisted apps), assistant (chosen app handoff).
  * Mock: openArchive — acknowledged on screen, nothing connected.
  */
 class ActionRouter(private val activity: Activity) {
@@ -54,6 +54,9 @@ class ActionRouter(private val activity: Activity) {
             is BridgeAction.OpenMusic ->
                 if (action.target == "player") AppChoice.launch(activity, AppRole.MUSIC)
                 else activity.startActivity(CaptureActivity.intent(activity, CaptureActivity.MODE_RECORDINGS))
+            is BridgeAction.OpenMusicService ->
+                com.longestpipe.tlp.apps.MusicService.byId(action.service)
+                    ?.let { com.longestpipe.tlp.apps.MusicServices.open(activity, it) } ?: note("UNAVAILABLE")
             BridgeAction.OpenInspiration -> activity.startActivity(Intent(activity, InspirationActivity::class.java))
         }
     }

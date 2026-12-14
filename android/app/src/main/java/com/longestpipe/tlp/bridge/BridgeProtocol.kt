@@ -7,7 +7,7 @@ import org.json.JSONTokener
 /**
  * Bridge contract v0 (README "Proposed bridge contract").
  *
- * Envelope: {"version":1,"type":"openApp|openEssential|openMusic|inspiration|capture|openArchive|assistant|broadcast","payload":{}}
+ * Envelope: {"version":1,"type":"openApp|openEssential|openMusic|openMusicService|inspiration|capture|openArchive|assistant|broadcast","payload":{}}
  *
  * Every payload is untrusted. Parsing only ever yields one of the closed set of
  * actions below; nothing here can name a URL, intent, shell command or file path.
@@ -29,6 +29,8 @@ sealed interface BridgeAction {
     data class OpenEssential(val target: String) : BridgeAction
     /** Music chamber: the chosen player app, or the saved TLP recordings (never starts recording). */
     data class OpenMusic(val target: String) : BridgeAction
+    /** Listening chamber: one of the allowlisted services; native resolves package and fallback. */
+    data class OpenMusicService(val service: String) : BridgeAction
 
     data object OpenArchive : BridgeAction
     data object Assistant : BridgeAction
@@ -81,6 +83,11 @@ object BridgeProtocol {
                 val target = payload.opt("target") as? String
                 if (target in MUSIC_TARGETS) ParseResult.Accepted(BridgeAction.OpenMusic(target!!)) else reject("unsupported music target")
             }
+            "openMusicService" -> {
+                val service = payload.opt("service") as? String
+                if (service in MUSIC_SERVICES && payload.length() == 1) ParseResult.Accepted(BridgeAction.OpenMusicService(service!!))
+                else reject("unsupported music service")
+            }
             "inspiration" -> if (payload.length() == 0) ParseResult.Accepted(BridgeAction.OpenInspiration) else reject("inspiration takes no payload")
             "openArchive" -> ParseResult.Accepted(BridgeAction.OpenArchive)
             "assistant" -> ParseResult.Accepted(BridgeAction.Assistant)
@@ -103,6 +110,9 @@ object BridgeProtocol {
 
     /** Music chamber targets. */
     val MUSIC_TARGETS = setOf("player", "recordings")
+
+    /** Listening services (ids only; packages live in MusicService). */
+    val MUSIC_SERVICES = com.longestpipe.tlp.apps.MusicService.IDS
 
     /** The only targets openEssential accepts. Resolved by native code, never by package name. */
     val ESSENTIAL_TARGETS = setOf("camera", "messages", "calls")

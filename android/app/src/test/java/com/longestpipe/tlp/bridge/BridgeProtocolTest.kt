@@ -88,6 +88,17 @@ class BridgeProtocolTest {
         rejected("""{"version":1,"type":"openEssential","payload":{"target":["camera"]}}""")
     }
 
+    @Test fun openMusicServiceAllowlistOnly() {
+        for (id in listOf("spotify", "bandcamp", "nts", "soundcloud")) {
+            assertEquals(BridgeAction.OpenMusicService(id), accepted("""{"version":1,"type":"openMusicService","payload":{"service":"$id"}}"""))
+        }
+        rejected("""{"version":1,"type":"openMusicService","payload":{"service":"com.spotify.music"}}""")
+        rejected("""{"version":1,"type":"openMusicService","payload":{"service":"https://evil.example"}}""")
+        rejected("""{"version":1,"type":"openMusicService","payload":{"service":"Spotify"}}""")
+        rejected("""{"version":1,"type":"openMusicService","payload":{"service":"spotify","package":"x.y"}}""")
+        rejected("""{"version":1,"type":"openMusicService","payload":{}}""")
+    }
+
     @Test fun openMusicClosedTargets() {
         assertEquals(BridgeAction.OpenMusic("player"), accepted("""{"version":1,"type":"openMusic","payload":{"target":"player"}}"""))
         assertEquals(BridgeAction.OpenMusic("recordings"), accepted("""{"version":1,"type":"openMusic","payload":{"target":"recordings"}}"""))

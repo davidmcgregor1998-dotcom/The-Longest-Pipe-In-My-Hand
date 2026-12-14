@@ -12,6 +12,11 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <!-- Listening chamber allowlist (MusicService) -->
+        <package android:name="com.spotify.music" />
+        <package android:name="com.bandcamp.android" />
+        <package android:name="com.ntslive.ntsradio" />
+        <package android:name="com.soundcloud.android" />
     </queries>
 
     <application
