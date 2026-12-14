@@ -10,8 +10,8 @@
 .organ-keys{position:absolute;left:8.5%;top:27.6%;width:83%;height:39.4%;display:flex;isolation:isolate;background:#333d40;padding:1px;gap:1px;touch-action:none}
 .organ-key{position:relative;flex:1;min-width:0;margin:0;padding:0;border:1px solid #829092;border-radius:0 0 2px 2px;background:linear-gradient(95deg,#c9d1d0 0%,#f8f9f4 11%,#e9ebea 84%,#c4cccc);box-shadow:inset 0 -4px 0 #acb7b8;touch-action:none}
 .organ-key.black{position:absolute;z-index:2;top:0;left:var(--left);width:7.8%;height:61%;transform:translateX(-50%);background:linear-gradient(95deg,#222b2e,#424d50 45%,#21282a);border:1px solid #293235;box-shadow:inset 0 -4px 0 #13191b,1px 2px 1px #3a434544;border-radius:0 0 2px 2px}
-.organ-key.playing,.organ-key:active{background:linear-gradient(100deg,#9ac9d7,#d1e8e9);box-shadow:inset 0 2px 5px #59797f77}
-.organ-key.black.playing,.organ-key.black:active{background:#577e8b}
+.organ-key.playing{background:linear-gradient(100deg,#9ac9d7,#d1e8e9);box-shadow:inset 0 2px 5px #59797f77}
+.organ-key.black.playing{background:#577e8b}
 .drum-pad{position:absolute;top:70.1%;height:11%;min-height:44px;width:29%;font:11px Arial,sans-serif;letter-spacing:1px;border-radius:7% 15% 11% 17%;border:1px solid #7a8385;box-shadow:inset 0 1px 2px #fff8,inset 0 -3px 3px #26393b44,1px 2px 1px #23383b55}
 .drum-pad[data-drum=kick]{left:15%;background:linear-gradient(140deg,#eac9d9,#bd829e)}
 .drum-pad[data-drum=snare]{left:56%;background:linear-gradient(140deg,#d9ecf1,#9bbac9)}
@@ -23,8 +23,8 @@
 #organ-section .organ-keys{left:26%;top:17%;width:35%;height:64%;flex-direction:column-reverse;gap:1px}
 #organ-section .organ-key{width:100%;min-height:0;border-radius:0 3px 3px 0;background:linear-gradient(0deg,#c9d1d0,#f8f9f4 12%,#e9ebea 87%,#c4cccc);box-shadow:inset -4px 0 #acb7b8}
 #organ-section .organ-key.black{left:0;top:calc(100% - var(--left));width:61%;height:8%;transform:translateY(-50%);border-radius:0 3px 3px 0;background:linear-gradient(0deg,#222b2e,#424d50 45%,#21282a);box-shadow:inset -4px 0 #13191b,1px 2px 1px #3a434544}
-#organ-section .organ-key.playing,#organ-section .organ-key:active{background:linear-gradient(0deg,#9ac9d7,#d1e8e9);box-shadow:inset 2px 0 5px #59797f77}
-#organ-section .organ-key.black.playing,#organ-section .organ-key.black:active{background:#577e8b}
+#organ-section .organ-key.playing{background:linear-gradient(0deg,#9ac9d7,#d1e8e9);box-shadow:inset 2px 0 5px #59797f77}
+#organ-section .organ-key.black.playing{background:#577e8b}
 #organ-section .drum-pad{left:65%;width:19%;height:11%}
 #organ-section .drum-pad[data-drum=kick]{top:44%}
 #organ-section .drum-pad[data-drum=snare]{top:58%}
@@ -35,9 +35,9 @@
 #organ-section .organ-key::before,#organ-section .organ-key.black::before{content:"";position:absolute;inset:1px 2px 1px 1px;pointer-events:none;border:1px solid #a3a7a4;border-radius:2px 8px 6px 2px;background:linear-gradient(90deg,#bdc5c2 0%,#e2e6df 6%,#f9faf3 14%,#f4f4eb 82%,#c4ccc7 94%,#a4afac 100%);box-shadow:inset 0 1px #fff,inset -3px 0 2px #8f9b9755,1px 1px 2px #12171988}
 #organ-section .organ-key:nth-child(3n)::before{border-radius:2px 5px 9px 2px}
 #organ-section .organ-key.black::before{inset:2px 1px 2px 0;border-radius:1px 8px 5px 1px;border-color:#313b3c;background:linear-gradient(90deg,#11191b,#354346 11%,#3c4b4c 67%,#566565 86%,#242c2d);box-shadow:inset 0 1px #b1c4c343,inset -3px 0 #192224,2px 2px 3px #10191bbb}
-#organ-section .organ-key.playing,#organ-section .organ-key:active,#organ-section .organ-key.black.playing,#organ-section .organ-key.black:active{background:none;box-shadow:none}
-#organ-section .organ-key.playing::before,#organ-section .organ-key:active::before{transform:translateX(-1px);filter:brightness(.9);box-shadow:inset 2px 0 3px #586b6a77}
-#organ-section .organ-key.black.playing::before,#organ-section .organ-key.black:active::before{background:linear-gradient(90deg,#283d40,#638483,#293e43);transform:translateX(-1px)}
+#organ-section .organ-key.playing,#organ-section .organ-key.black.playing{background:none;box-shadow:none}
+#organ-section .organ-key.playing::before{transform:translateX(-1px);filter:brightness(.9);box-shadow:inset 2px 0 3px #586b6a77}
+#organ-section .organ-key.black.playing::before{background:linear-gradient(90deg,#283d40,#638483,#293e43);transform:translateX(-1px)}
 #organ-section .drum-pad{background:none;border:0;box-shadow:none;isolation:isolate;color:#344346;font-size:9px;letter-spacing:1.1px;font-weight:600}
 #organ-section .drum-pad::before{content:"";position:absolute;inset:4px 2px;z-index:-1;border:1px solid #807780;box-shadow:inset 0 2px 2px #fff7,inset 0 -4px 4px #293b3c40,1px 2px 3px #17232680}
 #organ-section .drum-pad[data-drum=kick]::before{border-radius:34% 25% 29% 35%;background:radial-gradient(ellipse at 37% 23%,#f3d3d9,#d0a2b1 57%,#ac8197 88%)}
