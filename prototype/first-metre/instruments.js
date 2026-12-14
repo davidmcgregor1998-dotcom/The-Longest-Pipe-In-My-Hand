@@ -6,7 +6,7 @@ function pitches(beta,gamma,beta0=45,gamma0=0){
  const x=clamp(gamma-gamma0,-45,45),y=clamp(beta-beta0,-45,45);
  return [hz(45+x*.24),hz(52+y*.24),hz(57+(x-y)*.15)];
 }
-let ctx=null,master=null,epoch=0,gyro=null,gyroWanted=false,lastTilt=null,frame=0,roots=null;
+let ctx=null,master=null,epoch=0,gyro=null,gyroWanted=false,lastTilt=null,frame=0,roots=null,soundOwner=null;
 const held=new Map(),sources=new Set(),voices=new Map();
 const visible=new Map();
 function audible(section){return !!roots&&!document.hidden&&visible.get(section)!==false&&!roots.roomOpen()}
@@ -23,12 +23,13 @@ function resetDisplay(){
 function stop(){
  epoch++;gyroWanted=false;cancelAnimationFrame(frame);frame=0;
  for(const n of sources)stopNode(n);sources.clear();held.clear();voices.clear();gyro=null;
- const old=ctx;ctx=null;master=null;
+ const old=ctx;ctx=null;master=null;soundOwner=null;
  if(old){try{old.close().catch(()=>{})}catch{}}
  resetDisplay();
 }
+function prepare(section){if(!audible(section))return false;if(soundOwner&&soundOwner!==section)stop();soundOwner=section;return true}
 async function audio(section){
- if(!audible(section))return false;
+ if(!audible(section)||soundOwner!==section)return false;
  const token=epoch;
  try{
   if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw Error('Audio unavailable');ctx=new AC();master=ctx.createGain();master.gain.value=.40;const limit=ctx.createDynamicsCompressor();limit.threshold.value=-13;limit.knee.value=7;limit.ratio.value=10;master.connect(limit).connect(ctx.destination)}
@@ -48,9 +49,11 @@ function endGyre(){
  gyroWanted=false;
  if(gyro&&ctx){const t=ctx.currentTime;setParam(gyro.gain.gain,.0001,t,.025);for(const n of gyro.oscs)stopNode(n,t+.14)}
  gyro=null;cancelAnimationFrame(frame);frame=0;if(roots){roots.toggle.textContent='ON';roots.toggle.setAttribute('aria-pressed','false');draw(false)}
+ const token=epoch;setTimeout(()=>{if(token===epoch&&soundOwner==='gyre'&&!gyroWanted)stop()},180);
 }
 async function toggleGyre(){
  if(gyroWanted||gyro){endGyre();return}
+ if(!prepare('gyre'))return;
  gyroWanted=true;const token=epoch;
  if(!await audio('gyre')||!gyroWanted||token!==epoch){if(token===epoch)gyroWanted=false;return}
  if(gyro)return;
@@ -84,7 +87,7 @@ function release(id){
 }
 function beginKey(e,el,midi){
  if(e.button!==0&&e.pointerType==='mouse')return;
- e.preventDefault();const id=e.pointerId,token={el,midi};held.set(id,token);try{el.setPointerCapture(id)}catch{}
+ if(!prepare('organ'))return;e.preventDefault();const id=e.pointerId,token={el,midi};held.set(id,token);try{el.setPointerCapture(id)}catch{}
  audio('organ').then(ok=>{if(ok&&held.get(id)===token&&!voices.has(id))tone(id,midi,el)})
 }
 function finishKey(e,el,cancel=false){
@@ -93,7 +96,7 @@ function finishKey(e,el,cancel=false){
  if(!cancel&&pending){const token=epoch;audio('organ').then(ok=>{if(ok&&token===epoch)tone(Symbol(),pending.midi,el,true)})}
 }
 async function drum(kind,el){
- if(!await audio('organ'))return;
+ if(!prepare('organ')||!await audio('organ'))return;
  const t=ctx.currentTime,env=ctx.createGain();env.connect(master);env.gain.value=.0001;
  if(kind==='kick'){
   const o=track(ctx.createOscillator());o.type='sine';o.frequency.setValueAtTime(145,t);o.frequency.exponentialRampToValueAtTime(44,t+.12);
@@ -114,10 +117,10 @@ function init(roomOpen){
   el.addEventListener('pointerdown',e=>beginKey(e,el,midi));
   el.addEventListener('pointerup',e=>finishKey(e,el));
   for(const name of ['pointercancel','lostpointercapture'])el.addEventListener(name,e=>finishKey(e,el,true));
-  el.addEventListener('click',e=>{if(e.detail===0)audio('organ').then(ok=>{if(ok)tone(Symbol(),midi,el,true)})});
+  el.addEventListener('click',e=>{if(e.detail===0&&prepare('organ'))audio('organ').then(ok=>{if(ok)tone(Symbol(),midi,el,true)})});
  }
  organSection.querySelectorAll('[data-drum]').forEach(el=>el.onclick=()=>drum(el.dataset.drum,el));
- if(window.IntersectionObserver){const io=new IntersectionObserver(entries=>{for(const e of entries){const k=e.target===gyreSection?'gyre':'organ';const v=e.intersectionRatio>=.38;visible.set(k,v);if(!v&&((k==='gyre'&&(gyro||gyroWanted))||(k==='organ'&&(held.size||voices.size))))stop()}},{root:document.querySelector('#pipe'),threshold:[0,.38]});io.observe(gyreSection);io.observe(organSection)}
+ if(window.IntersectionObserver){const io=new IntersectionObserver(entries=>{for(const e of entries){const k=e.target===gyreSection?'gyre':'organ';const v=e.intersectionRatio>=.38;visible.set(k,v);if(!v&&soundOwner===k)stop()}},{root:document.querySelector('#pipe'),threshold:[0,.38]});io.observe(gyreSection);io.observe(organSection)}
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
  window.addEventListener('pagehide',stop);window.addEventListener('blur',stop);
 }
