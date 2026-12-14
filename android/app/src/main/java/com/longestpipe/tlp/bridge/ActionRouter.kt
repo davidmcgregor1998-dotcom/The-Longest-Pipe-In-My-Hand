@@ -7,7 +7,9 @@ import android.widget.Toast
 import com.longestpipe.tlp.AppsActivity
 import com.longestpipe.tlp.apps.AppCatalog
 import com.longestpipe.tlp.apps.Essential
-import com.longestpipe.tlp.broadcast.BroadcastSession
+import com.longestpipe.tlp.apps.AppChoice
+import com.longestpipe.tlp.apps.AppRole
+import com.longestpipe.tlp.broadcast.BroadcastActivity
 import com.longestpipe.tlp.capture.CaptureActivity
 import com.longestpipe.tlp.inspiration.InspirationActivity
 
@@ -16,8 +18,9 @@ import com.longestpipe.tlp.inspiration.InspirationActivity
  *
  * Live: openApp (list and launch), openEssential (camera/messages/calls),
  * capture (append-only notes, voice recording), inspiration (daily item),
- * broadcast (timed session in a chosen app; nothing blocked).
- * Mock: openArchive, assistant — acknowledged on screen, nothing connected.
+ * broadcast (terminal with explicit start; nothing blocked),
+ * openMusic (chosen player / saved recordings), assistant (chosen app handoff).
+ * Mock: openArchive — acknowledged on screen, nothing connected.
  */
 class ActionRouter(private val activity: Activity) {
 
@@ -45,8 +48,12 @@ class ActionRouter(private val activity: Activity) {
                 if (essential == null || !essential.open(activity)) note("UNAVAILABLE")
             }
             BridgeAction.OpenArchive -> mock("ARCHIVE")
-            BridgeAction.Assistant -> mock("ASSISTANT")
-            is BridgeAction.Broadcast -> BroadcastSession.start(activity, action.minutes)
+            // Hands off to the chosen assistant app. Nothing is sent to it; no account access is claimed.
+            BridgeAction.Assistant -> AppChoice.launch(activity, AppRole.ASSISTANT)
+            is BridgeAction.Broadcast -> activity.startActivity(BroadcastActivity.intent(activity, action.minutes))
+            is BridgeAction.OpenMusic ->
+                if (action.target == "player") AppChoice.launch(activity, AppRole.MUSIC)
+                else activity.startActivity(CaptureActivity.intent(activity, CaptureActivity.MODE_RECORDINGS))
             BridgeAction.OpenInspiration -> activity.startActivity(Intent(activity, InspirationActivity::class.java))
         }
     }

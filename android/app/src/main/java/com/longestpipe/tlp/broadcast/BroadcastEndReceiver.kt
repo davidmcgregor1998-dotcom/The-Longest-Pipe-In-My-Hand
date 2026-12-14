@@ -12,7 +12,7 @@ import com.longestpipe.tlp.MainActivity
 class BroadcastEndReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val label = BroadcastSession.appLabel(context) ?: "Broadcast"
-        BroadcastSession.end(context)
+        BroadcastSession.finish(context, SessionLog.Ended.TIME_UP)
         BroadcastSession.ensureChannel(context)
         val home = PendingIntent.getActivity(
             context, 0,

@@ -7,7 +7,7 @@ import org.json.JSONTokener
 /**
  * Bridge contract v0 (README "Proposed bridge contract").
  *
- * Envelope: {"version":1,"type":"openApp|openEssential|inspiration|capture|openArchive|assistant|broadcast","payload":{}}
+ * Envelope: {"version":1,"type":"openApp|openEssential|openMusic|inspiration|capture|openArchive|assistant|broadcast","payload":{}}
  *
  * Every payload is untrusted. Parsing only ever yields one of the closed set of
  * actions below; nothing here can name a URL, intent, shell command or file path.
@@ -27,6 +27,9 @@ sealed interface BridgeAction {
 
     /** One of the closed set of system essentials the home may open directly. */
     data class OpenEssential(val target: String) : BridgeAction
+    /** Music chamber: the chosen player app, or the saved TLP recordings (never starts recording). */
+    data class OpenMusic(val target: String) : BridgeAction
+
     data object OpenArchive : BridgeAction
     data object Assistant : BridgeAction
 
@@ -74,6 +77,10 @@ object BridgeProtocol {
             "openApp" -> parseOpenApp(payload)
             "capture" -> parseCapture(payload)
             "openEssential" -> parseEssential(payload)
+            "openMusic" -> {
+                val target = payload.opt("target") as? String
+                if (target in MUSIC_TARGETS) ParseResult.Accepted(BridgeAction.OpenMusic(target!!)) else reject("unsupported music target")
+            }
             "inspiration" -> if (payload.length() == 0) ParseResult.Accepted(BridgeAction.OpenInspiration) else reject("inspiration takes no payload")
             "openArchive" -> ParseResult.Accepted(BridgeAction.OpenArchive)
             "assistant" -> ParseResult.Accepted(BridgeAction.Assistant)
@@ -93,6 +100,9 @@ object BridgeProtocol {
 
     /** Supported capture modes. Extend deliberately; anything else is rejected. */
     val CAPTURE_MODES = setOf("note", "voice")
+
+    /** Music chamber targets. */
+    val MUSIC_TARGETS = setOf("player", "recordings")
 
     /** The only targets openEssential accepts. Resolved by native code, never by package name. */
     val ESSENTIAL_TARGETS = setOf("camera", "messages", "calls")

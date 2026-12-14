@@ -10,7 +10,9 @@
       capture: Object.freeze(['note', 'voice']),  // native append-only notes, voice recorder
       voiceCapture: true,                         // a real recorder exists (not a stub)
       inspiration: true,                          // dispatch {type:'inspiration'} opens today's item
-      broadcast: true                             // broadcast {minutes} opens the session terminal
+      broadcast: true,                            // broadcast {minutes} opens the session terminal (explicit start)
+      music: Object.freeze(['player', 'recordings']), // openMusic {target}
+      assistantApp: true                          // assistant {} hands off to the chosen installed app
     }),
     writable: false,
     configurable: false

@@ -52,6 +52,10 @@
             android:name=".inspiration.InspirationActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".broadcast.BroadcastActivity"
+            android:exported="false" />
+
         <receiver
             android:name=".broadcast.BroadcastEndReceiver"
             android:exported="false" />

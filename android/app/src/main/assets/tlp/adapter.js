@@ -70,6 +70,19 @@
     window.TLPNative.dispatch(JSON.stringify({ version: 1, type: 'inspiration', payload: {} }));
   }, true);
 
+  // Music room: the page's "Open recordings" currently sends capture {mode:"voice"},
+  // which would start recording. Until the page sends openMusic {target:"recordings"}
+  // (proposed in #13), route that one button to the recordings list instead.
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest && e.target.closest('#roomBody button');
+    var caps = window.TLPCapabilities;
+    if (!b || !window.TLPNative || !caps || !caps.music) return;
+    if ((b.textContent || '').trim().toLowerCase() !== 'open recordings') return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    window.TLPNative.dispatch(JSON.stringify({ version: 1, type: 'openMusic', payload: { target: 'recordings' } }));
+  }, true);
+
   // With a native bridge present, the Apps chamber is the native list.
   // Pages with window.TLP already send openApp themselves, so leave them alone.
   document.addEventListener('click', function (e) {

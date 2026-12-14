@@ -122,23 +122,26 @@ class AppsActivity : ComponentActivity() {
                 val current = InterfaceMode.get(this@AppsActivity)
                 InterfaceMode.entries.forEach { add(Row.Mode(it, it == current)) }
 
-                add(Row.Header("DAILY INSPIRATION · BROADCAST"))
+                add(Row.Header("DAILY INSPIRATION · BROADCAST · MUSIC · ASSISTANT"))
                 val ctx = this@AppsActivity
                 add(Row.Action(if (com.longestpipe.tlp.inspiration.Inspiration.folder(ctx) == null) "CHOOSE INSPIRATION FOLDER" else "INSPIRATION · TODAY / CHANGE FOLDER") {
                     startActivity(android.content.Intent(ctx, com.longestpipe.tlp.inspiration.InspirationActivity::class.java))
                 })
-                val bLabel = com.longestpipe.tlp.broadcast.BroadcastSession.appLabel(ctx)
-                add(Row.Action(if (bLabel == null) "CHOOSE BROADCAST APP" else "BROADCAST APP · $bLabel · CHANGE") {
-                    com.longestpipe.tlp.broadcast.BroadcastSession.chooseApp(ctx) { refresh() }
+                add(Row.Action("BROADCAST TERMINAL" + (com.longestpipe.tlp.broadcast.BroadcastSession.minutesLeft(ctx)?.let { " · $it MIN LEFT" } ?: ""),
+                    highlight = com.longestpipe.tlp.broadcast.BroadcastSession.active(ctx)) {
+                    startActivity(com.longestpipe.tlp.broadcast.BroadcastActivity.intent(ctx, null))
                 })
-                com.longestpipe.tlp.broadcast.BroadcastSession.minutesLeft(ctx)?.let { left ->
-                    add(Row.Action("■ END BROADCAST NOW · $left MIN LEFT", highlight = true) {
-                        com.longestpipe.tlp.broadcast.BroadcastSession.end(ctx)
-                        Toast.makeText(ctx, "BROADCAST ENDED", Toast.LENGTH_SHORT).show()
-                        refresh()
+                fun roleRow(role: com.longestpipe.tlp.apps.AppRole, name: String) {
+                    val l = com.longestpipe.tlp.apps.AppChoice.label(ctx, role)
+                    add(Row.Action(if (l == null) "CHOOSE $name" else "$name · $l · CHANGE") {
+                        com.longestpipe.tlp.apps.AppChoice.choose(ctx, role) { refresh() }
                     })
                 }
+                roleRow(com.longestpipe.tlp.apps.AppRole.BROADCAST, "BROADCAST APP")
+                roleRow(com.longestpipe.tlp.apps.AppRole.MUSIC, "MUSIC PLAYER")
+                roleRow(com.longestpipe.tlp.apps.AppRole.ASSISTANT, "ASSISTANT APP")
             }
+
             add(Row.Header("INSTALLED"))
             apps.forEach { add(Row.App(it)) }
         }
