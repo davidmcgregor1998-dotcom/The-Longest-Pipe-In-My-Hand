@@ -7,15 +7,17 @@ import android.widget.Toast
 import com.longestpipe.tlp.AppsActivity
 import com.longestpipe.tlp.apps.AppCatalog
 import com.longestpipe.tlp.apps.Essential
+import com.longestpipe.tlp.broadcast.BroadcastSession
 import com.longestpipe.tlp.capture.CaptureActivity
+import com.longestpipe.tlp.inspiration.InspirationActivity
 
 /**
  * Turns validated bridge actions into native behaviour.
  *
  * Live: openApp (list and launch), openEssential (camera/messages/calls),
- * capture (append-only notes, voice recording).
- * Mock: openArchive, assistant, broadcast — acknowledged on screen,
- * nothing connected, nothing blocked.
+ * capture (append-only notes, voice recording), inspiration (daily item),
+ * broadcast (timed session in a chosen app; nothing blocked).
+ * Mock: openArchive, assistant — acknowledged on screen, nothing connected.
  */
 class ActionRouter(private val activity: Activity) {
 
@@ -44,7 +46,8 @@ class ActionRouter(private val activity: Activity) {
             }
             BridgeAction.OpenArchive -> mock("ARCHIVE")
             BridgeAction.Assistant -> mock("ASSISTANT")
-            is BridgeAction.Broadcast -> mock("BROADCAST ${action.minutes} MIN — NOTHING BLOCKED")
+            is BridgeAction.Broadcast -> BroadcastSession.start(activity, action.minutes)
+            BridgeAction.OpenInspiration -> activity.startActivity(Intent(activity, InspirationActivity::class.java))
         }
     }
 

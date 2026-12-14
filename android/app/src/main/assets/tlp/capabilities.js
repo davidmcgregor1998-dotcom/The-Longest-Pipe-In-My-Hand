@@ -7,7 +7,9 @@
     value: Object.freeze({
       version: 1,
       openEssential: true,                        // targets: camera, messages, calls
-      capture: Object.freeze(['note', 'voice'])   // native append-only notes, voice recorder
+      capture: Object.freeze(['note', 'voice']),  // native append-only notes, voice recorder
+      inspiration: true,                          // dispatch {type:'inspiration'} opens today's item
+      broadcast: true                             // broadcast {minutes} starts a timed session
     }),
     writable: false,
     configurable: false

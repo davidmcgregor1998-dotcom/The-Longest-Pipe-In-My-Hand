@@ -1,0 +1,167 @@
+package com.longestpipe.tlp.inspiration
+
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.graphics.Typeface
+import android.os.Bundle
+import android.util.TypedValue
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
+import com.longestpipe.tlp.Ui
+import java.util.concurrent.Executors
+
+/**
+ * Opens today's inspiration item in full: an image fitted to the screen, the
+ * complete text of a poem or note, or every page of a PDF (plus the system
+ * viewer). SKIP shows the next item for the rest of today; CHANGE FOLDER picks
+ * a different archive. Nothing is required: Back just returns home.
+ */
+class InspirationActivity : ComponentActivity() {
+
+    private val io = Executors.newSingleThreadExecutor()
+    private lateinit var meta: TextView
+    private lateinit var title: TextView
+    private lateinit var content: LinearLayout
+    private lateinit var actions: LinearLayout
+
+    private val pickFolder = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            try {
+                Inspiration.setFolder(this, uri)
+            } catch (e: SecurityException) {
+                Toast.makeText(this, "COULD NOT KEEP ACCESS TO THAT FOLDER", Toast.LENGTH_LONG).show()
+            }
+            load()
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val pad = Ui.dp(this, 12f)
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, pad, pad, pad)
+            setBackgroundColor(Ui.BLACK)
+        }
+        col.addView(Ui.button(this, "← RETURN") { finish() })
+        meta = Ui.text(this, "", 10f, Ui.DIM).apply { letterSpacing = 0.1f }
+        title = Ui.text(this, "", 20f).apply { setPadding(0, Ui.dp(context, 4f), 0, Ui.dp(context, 10f)) }
+        content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        actions = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, pad, 0, 0) }
+        listOf(meta, title, content, actions).forEach(col::addView)
+        setContentView(ScrollView(this).apply { setBackgroundColor(Ui.BLACK); addView(col) })
+        load()
+    }
+
+    override fun onDestroy() {
+        io.shutdownNow()
+        super.onDestroy()
+    }
+
+    private fun load() {
+        content.removeAllViews(); actions.removeAllViews()
+        if (Inspiration.folder(this) == null) {
+            meta.text = "DAILY INSPIRATION"
+            title.text = "Choose a folder"
+            content.addView(body("Pick a folder on this phone with images, poems or notes (.txt, .md) and reading lists (.pdf). " +
+                "One item is chosen each day and stays the same all day. Only that folder is readable by the app; nothing leaves the phone."))
+            actions.addView(Ui.button(this, "CHOOSE FOLDER") { pickFolder.launch(null) }.apply { setTextColor(Ui.HIGHLIGHT) })
+            return
+        }
+        meta.text = "LOADING…"
+        title.text = ""
+        io.execute {
+            val t = Inspiration.today(this)
+            runOnUiThread { if (!isDestroyed) show(t) }
+        }
+    }
+
+    private fun show(t: Inspiration.Today?) {
+        content.removeAllViews(); actions.removeAllViews()
+        if (t == null) {
+            meta.text = "DAILY INSPIRATION"
+            title.text = "Nothing to show"
+            content.addView(body("The folder is empty, has no supported files, or access to it was lost. Supported: .jpg .png .webp .txt .md .pdf (up to two folders deep)."))
+            actions.addView(Ui.button(this, "CHANGE FOLDER") { pickFolder.launch(null) }.apply { setTextColor(Ui.HIGHLIGHT) })
+            return
+        }
+        meta.text = "TODAY · ${t.index + 1} OF ${t.count}"
+        title.text = t.item.name.substringAfterLast('/').substringBeforeLast('.')
+        when (t.item.kind) {
+            Inspiration.Kind.IMAGE -> showImage(t)
+            Inspiration.Kind.TEXT -> showText(t)
+            Inspiration.Kind.PDF -> showPdf(t)
+        }
+        actions.addView(Ui.button(this, "SKIP → ANOTHER FOR TODAY") { Inspiration.skip(this); load() })
+        actions.addView(Ui.button(this, "CHANGE FOLDER") { pickFolder.launch(Inspiration.folder(this)) })
+    }
+
+    private fun showImage(t: Inspiration.Today) {
+        val dm = resources.displayMetrics
+        io.execute {
+            val bmp = Inspiration.decodeImage(this, t.item.uri, maxOf(dm.widthPixels, dm.heightPixels))
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                if (bmp == null) { content.addView(body("This image couldn't be opened.")); return@runOnUiThread }
+                content.addView(ImageView(this).apply {
+                    setImageBitmap(bmp)
+                    adjustViewBounds = true
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    contentDescription = t.item.name
+                })
+            }
+        }
+    }
+
+    private fun showText(t: Inspiration.Today) {
+        io.execute {
+            val text = try { Inspiration.readText(this, t.item.uri) } catch (_: Exception) { "" }
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                content.addView(TextView(this).apply {
+                    this.text = text.ifBlank { "(empty)" }
+                    setTextColor(Ui.TEXT)
+                    typeface = Typeface.create("serif", Typeface.NORMAL)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+                    setLineSpacing(0f, 1.35f)
+                    setTextIsSelectable(true)
+                })
+            }
+        }
+    }
+
+    private fun showPdf(t: Inspiration.Today) {
+        actions.addView(Ui.button(this, "OPEN IN PDF VIEWER") { openExternally(t) }.apply { setTextColor(Ui.HIGHLIGHT) })
+        val width = resources.displayMetrics.widthPixels
+        io.execute {
+            val pages = Inspiration.pdfPageCount(this, t.item.uri)
+            for (i in 0 until minOf(pages, 40)) {
+                val bmp = Inspiration.renderPdfPage(this, t.item.uri, i, width) ?: break
+                runOnUiThread {
+                    if (!isDestroyed) content.addView(ImageView(this).apply {
+                        setImageBitmap(bmp); adjustViewBounds = true
+                        setPadding(0, 0, 0, Ui.dp(context, 6f))
+                    })
+                }
+            }
+            if (pages > 40) runOnUiThread { if (!isDestroyed) content.addView(body("First 40 of $pages pages · open in the PDF viewer for the rest.")) }
+            if (pages == 0) runOnUiThread { if (!isDestroyed) content.addView(body("This PDF couldn't be rendered here.")) }
+        }
+    }
+
+    private fun openExternally(t: Inspiration.Today) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(t.item.uri, t.item.mime.ifBlank { "application/pdf" })
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, "NO PDF VIEWER INSTALLED", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun body(s: String) = Ui.text(this, s, 15f).apply { setLineSpacing(0f, 1.3f) }
+}

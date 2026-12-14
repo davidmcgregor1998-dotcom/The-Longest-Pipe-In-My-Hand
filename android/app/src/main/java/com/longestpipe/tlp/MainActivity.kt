@@ -29,9 +29,11 @@ import com.longestpipe.tlp.bridge.ActionRouter
 import com.longestpipe.tlp.bridge.BridgeProtocol
 import com.longestpipe.tlp.bridge.NativeBridge
 import com.longestpipe.tlp.bridge.ParseResult
+import com.longestpipe.tlp.inspiration.Inspiration
 import com.longestpipe.tlp.sensors.OrientationSource
 import com.longestpipe.tlp.sensors.Tilt
 import java.util.Locale
+import java.util.concurrent.Executors
 
 /**
  * Home activity. Hosts a page from prototype/ in a WebView and adapts it:
@@ -51,12 +53,15 @@ class MainActivity : ComponentActivity() {
     private var resumed = false
     private var pendingUnlock = false
     private val router by lazy { ActionRouter(this) }
+    private val io = Executors.newSingleThreadExecutor()
     private val tiltSource by lazy { OrientationSource(this, ::onTilt) }
 
     private val assetLoader by lazy {
         WebViewAssetLoader.Builder()
             .setDomain(ASSET_HOST)
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            // Today's wallet preview, rendered natively into app-private storage.
+            .addPathHandler("/local/", WebViewAssetLoader.InternalStoragePathHandler(this, Inspiration.previewDir(this)))
             .build()
     }
 
@@ -97,11 +102,13 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        // Pressing Home while we are the default home app, or returning from another app.
-        if (intent.hasCategory(Intent.CATEGORY_HOME)) goToJunction()
+        // Pressing Home while we are the default home app, returning from another app,
+        // or tapping the broadcast "time's up" notification.
+        if (intent.hasCategory(Intent.CATEGORY_HOME) || intent.getBooleanExtra(EXTRA_JUNCTION, false)) goToJunction()
     }
 
     override fun onDestroy() {
+        io.shutdownNow()
         tiltSource.stop()
         try { unregisterReceiver(unlockReceiver) } catch (_: IllegalArgumentException) { }
         webView?.let { (it.parent as? ViewGroup)?.removeView(it); it.destroy() }
@@ -120,6 +127,7 @@ class MainActivity : ComponentActivity() {
         }
         updateSensors()
         if (pendingUnlock) deliverUnlock()
+        refreshWallet() // the day may have changed, or a skip happened
     }
 
     override fun onPause() {
@@ -193,6 +201,7 @@ class MainActivity : ComponentActivity() {
             view.evaluateJavascript(adapterScript, null)
             pageReady = true
             updateSensors()
+            refreshWallet()
             if (pendingUnlock && resumed) deliverUnlock()
         }
 
@@ -248,6 +257,21 @@ class MainActivity : ComponentActivity() {
         pendingUnlock = false
         if (loadedMode?.experimental != true) return
         wv.evaluateJavascript("window.TLP&&TLP.unlock&&TLP.unlock()", null)
+    }
+
+    // --- Wallet ---------------------------------------------------------------
+
+    private fun refreshWallet() {
+        if (!pageReady || Inspiration.folder(this) == null) return
+        io.execute {
+            val name = try { Inspiration.preview(this) } catch (e: Exception) { Log.w(TAG, "wallet preview", e); null }
+            if (name != null && name.matches(Regex("[A-Za-z0-9._-]+"))) runOnUiThread {
+                webView?.evaluateJavascript(
+                    "window.TLPHost&&TLPHost.setWalletPreview&&TLPHost.setWalletPreview('https://$ASSET_HOST/local/$name')",
+                    null,
+                )
+            }
+        }
     }
 
     // --- Home / Back ----------------------------------------------------------
@@ -318,8 +342,10 @@ class MainActivity : ComponentActivity() {
     private fun isOwnOrigin(uri: Uri): Boolean =
         uri.scheme == "https" && uri.host == ASSET_HOST
 
-    private companion object {
-        const val TAG = "TLP/Main"
-        const val ASSET_HOST = WebViewAssetLoader.DEFAULT_DOMAIN
+    companion object {
+        /** Intent extra: show the central junction (used by the broadcast notification). */
+        const val EXTRA_JUNCTION = "tlp.junction"
+        private const val TAG = "TLP/Main"
+        private const val ASSET_HOST = WebViewAssetLoader.DEFAULT_DOMAIN
     }
 }

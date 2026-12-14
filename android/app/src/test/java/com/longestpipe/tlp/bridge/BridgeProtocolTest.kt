@@ -88,6 +88,12 @@ class BridgeProtocolTest {
         rejected("""{"version":1,"type":"openEssential","payload":{"target":["camera"]}}""")
     }
 
+    @Test fun inspirationTakesNoPayload() {
+        assertEquals(BridgeAction.OpenInspiration, accepted("""{"version":1,"type":"inspiration","payload":{}}"""))
+        assertEquals(BridgeAction.OpenInspiration, accepted("""{"version":1,"type":"inspiration"}"""))
+        rejected("""{"version":1,"type":"inspiration","payload":{"path":"/sdcard/DCIM"}}""")
+    }
+
     @Test fun envelopeValidation() {
         rejected(null)
         rejected("")

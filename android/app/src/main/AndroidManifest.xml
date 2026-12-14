@@ -5,6 +5,8 @@
          Package visibility is limited to launchable activities, which is what a
          home app needs to list and start installed apps. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Only for the broadcast "time's up" message; asked for when a session first starts. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -45,6 +47,14 @@
             android:name=".capture.CaptureActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".inspiration.InspirationActivity"
+            android:exported="false" />
+
+        <receiver
+            android:name=".broadcast.BroadcastEndReceiver"
+            android:exported="false" />
 
         <activity
             android:name=".AppsActivity"

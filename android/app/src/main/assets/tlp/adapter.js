@@ -24,6 +24,14 @@
       return false;
     },
     // Close an open chamber. Returns false when already on the pipe.
+    // Native code supplies today's wallet preview (an image it rendered from the
+    // private archive). Only the image is shared with the page, never file paths.
+    setWalletPreview: function (url) {
+      if (typeof url !== 'string' || url.indexOf('https://appassets.androidplatform.net/local/') !== 0) return false;
+      var imgs = document.querySelectorAll('.tlp-wallet img');
+      for (var i = 0; i < imgs.length; i++) { imgs[i].src = url; imgs[i].alt = "Today's inspiration"; imgs[i].style.objectFit = 'cover'; }
+      return imgs.length > 0;
+    },
     back: function () {
       if (window.TLP && typeof window.TLP.back === 'function') return !!window.TLP.back();
       if (roomOpen()) { var b = q('#back'); if (b) { b.click(); return true; } }
@@ -43,6 +51,16 @@
     e.preventDefault();
     e.stopImmediatePropagation();
     window.TLPNative.dispatch(JSON.stringify({ version: 1, type: 'capture', payload: { mode: 'note' } }));
+  }, true);
+
+  // Capture home's wallet opens today's item natively (full image, poem or PDF).
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest && e.target.closest('[data-action="wallet"]');
+    var caps = window.TLPCapabilities;
+    if (!t || !window.TLPNative || !caps || !caps.inspiration) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    window.TLPNative.dispatch(JSON.stringify({ version: 1, type: 'inspiration', payload: {} }));
   }, true);
 
   // With a native bridge present, the Apps chamber is the native list.
