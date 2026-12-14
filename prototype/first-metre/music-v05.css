@@ -7,3 +7,12 @@
 .music-score-raster svg{width:23px;height:23px;pointer-events:none}
 .music-inlet,.music-outlet{display:block;width:100%;height:auto;pointer-events:none}
 .music-inlet{aspect-ratio:795/148}.music-outlet{aspect-ratio:795/220}
+
+.music-chamber{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 0;align-items:start}
+.music-chamber .music-chamber-key{min-height:100px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:1px solid #89918c;background:#eeece2;color:#333b38;border-radius:2px;font:13px Arial,sans-serif;text-align:center}
+.music-chamber-mark{display:grid;place-items:center;width:46px;height:46px;border:1px solid #6f7d7d;background:#c8d7d5;color:#34413e;font:22px monospace}
+.music-chamber-key[data-kind=bandcamp] .music-chamber-mark{background:#b4d6d9}
+.music-chamber-key[data-kind=soundcloud] .music-chamber-mark{background:#e8baaa}
+.music-chamber-key[data-kind=spotify] .music-chamber-mark{background:#b9ceac}
+.music-chamber-key[data-kind=nts] .music-chamber-mark{background:#252b2a;color:#fff;font-size:14px}
+.music-chamber small{grid-column:1/-1;min-height:1.2em}
