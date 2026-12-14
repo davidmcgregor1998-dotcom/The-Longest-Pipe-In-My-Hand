@@ -15,14 +15,16 @@ import android.view.Surface
  */
 class OrientationSource(
     private val activity: Activity,
-    private val onTilt: (Tilt) -> Unit,
+    /** raw = screen-relative W3C angles; sent = what the page receives in the current [TiltMode]. */
+    private val onTilt: (raw: Tilt, sent: Tilt) -> Unit,
 ) : SensorEventListener {
 
     private val sm = activity.getSystemService(SensorManager::class.java)
     private val sensor: Sensor? =
         sm?.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR) ?: sm?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
     private val throttle = TiltThrottle()
-    private val shaper = TiltShaper()
+    private var mode = TiltMode.SHAPED
+    private var shaper = TiltShaper()
     private val raw = FloatArray(9)
     private val screen = FloatArray(9)
     private var running = false
@@ -32,7 +34,11 @@ class OrientationSource(
     fun start() {
         if (running || sensor == null) return
         throttle.reset()
-        shaper.reset()
+        mode = TiltSettings.mode(activity)
+        shaper = when (mode) {
+            TiltMode.STEADY -> TiltShaper(baselineSeconds = Float.POSITIVE_INFINITY) // centre fixed at first sample
+            else -> TiltShaper()
+        }
         running = sm.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME)
     }
 
@@ -53,8 +59,9 @@ class OrientationSource(
             else -> SensorManager.AXIS_X to SensorManager.AXIS_Y
         }
         SensorManager.remapCoordinateSystem(raw, ax, ay, screen)
-        val t = shaper.shape(e.timestamp, OrientationMath.tilt(screen))
-        if (throttle.accept(e.timestamp, t)) onTilt(t)
+        val raw = OrientationMath.tilt(screen)
+        val sent = if (mode == TiltMode.RAW) raw else shaper.shape(e.timestamp, raw)
+        if (throttle.accept(e.timestamp, sent)) onTilt(raw, sent)
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit

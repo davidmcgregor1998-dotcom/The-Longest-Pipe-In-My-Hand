@@ -24,17 +24,18 @@ android {
     // The prototype is owned by the design track and is packaged as-is, never copied
     // or edited here. Android-owned assets live under src/main/assets/tlp/.
     val prototypeDir = file("$rootDir/../prototype")
-    require(prototypeDir.resolve("index.html").isFile) {
-        "prototype/index.html not found at $prototypeDir — the launcher has nothing to show."
+    require(prototypeDir.resolve("first-metre/home-v04.html").isFile) {
+        "prototype/first-metre/home-v04.html not found at $prototypeDir — the launcher has nothing to show."
     }
     sourceSets.getByName("main") {
         assets.srcDirs("src/main/assets", prototypeDir)
     }
     androidResources {
-        // aapt's defaults, plus: the design track's source ZIP and single-file
-        // standalone copy, and the desktop layout editor, live in prototype/ for humans and aren't needed on the phone.
+        // aapt's defaults, plus files that live in prototype/ for people, not the phone:
+        // the design track's source ZIP, standalone copy, desktop layout editors, notes,
+        // and the retired classic pipe / First Metre pages (both named index.html).
         ignoreAssetsPattern =
-            "!.svn:!.git:!.ds_store:!*.scc:.*:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~:!*.zip:!standalone.html:!editor.html"
+            "!.svn:!.git:!.ds_store:!*.scc:.*:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~:!*.zip:!standalone.html:!editor.html:!editor-v04.html:!*.md:!index.html"
     }
 
     // CI restores a fixed test key here (from a repo secret, never committed) so new

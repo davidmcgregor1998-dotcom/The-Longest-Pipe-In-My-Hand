@@ -7,7 +7,8 @@ import java.security.MessageDigest
  *
  * index = (SHA-256(salt + date) mod count + skips) mod count
  *
- * Same item all day, a different one tomorrow, no network. The salt is random
+ * Same item for the whole period (now one local hour; the key is e.g. "2026-12-14T16"),
+ * a different one next period, no network. The salt is random
  * per install, so the order is personal. Skip moves to the next item for the
  * rest of the day only.
  */

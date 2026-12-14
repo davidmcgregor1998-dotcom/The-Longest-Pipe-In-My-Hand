@@ -34,6 +34,9 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
 
             <!-- Makes it selectable as the default Home app. -->
             <intent-filter>
@@ -43,8 +46,11 @@
             </intent-filter>
         </activity>
 
+        <!-- Capture screens get their own task when opened from outside (side key, tile),
+             so Back returns to whatever was open; from home they stay in the home task. -->
         <activity
             android:name=".capture.RecordingsActivity"
+            android:taskAffinity="com.longestpipe.tlp.capture"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
@@ -61,6 +67,7 @@
 
         <activity
             android:name=".capture.CaptureActivity"
+            android:taskAffinity="com.longestpipe.tlp.capture"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
@@ -75,6 +82,47 @@
         <receiver
             android:name=".broadcast.BroadcastEndReceiver"
             android:exported="false" />
+
+        <!-- Launchable entries for the programmable side key and shortcut settings.
+             Single press → voice memo; (double press → the system camera; long press stays torch). -->
+        <activity
+            android:name=".entry.VoiceMemoShortcut"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/entry_voice"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".entry.NoteShortcut"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/entry_note"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <service
+            android:name=".entry.NoteTileService"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/entry_note"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
         <activity
             android:name=".AppsActivity"

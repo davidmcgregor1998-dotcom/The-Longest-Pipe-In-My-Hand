@@ -40,6 +40,7 @@ object Inspiration {
 
     data class Item(val uri: Uri, val name: String, val kind: Kind, val mime: String)
 
+    /** The item for the current period (one local hour). [date] is the period key, e.g. 2026-12-14T16. */
     data class Today(val item: Item, val index: Int, val count: Int, val date: String)
 
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -61,7 +62,8 @@ object Inspiration {
         return p.getString("salt", null) ?: UUID.randomUUID().toString().also { p.edit().putString("salt", it).apply() }
     }
 
-    fun todayString(): String = SimpleDateFormat("yyyy-MM-dd", Locale.UK).format(Date())
+    /** Rotation period: one local hour (design review on #15). Same item for the whole hour. */
+    fun todayString(): String = SimpleDateFormat("yyyy-MM-dd'T'HH", Locale.UK).format(Date())
 
     private fun skips(c: Context, date: String): Int {
         val p = prefs(c)
@@ -124,7 +126,7 @@ object Inspiration {
         }
     }
 
-    /** Today's item (blocking). */
+    /** This hour's item (blocking). */
     fun today(c: Context): Today? {
         val items = list(c)
         if (items.isEmpty()) return null
