@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">The Longest Pipe</string>
+    <string name="entry_voice">TLP Voice memo</string>
+    <string name="entry_note">TLP Note</string>
+    <string name="shortcut_voice">Voice memo</string>
+    <string name="shortcut_voice_long">Record a voice memo</string>
+    <string name="shortcut_note">Note</string>
+    <string name="shortcut_note_long">Write a note</string>
 </resources>

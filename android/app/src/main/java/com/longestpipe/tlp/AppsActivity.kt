@@ -121,6 +121,16 @@ class AppsActivity : ComponentActivity() {
                 add(Row.Header("HOME SCREEN INTERFACE"))
                 val current = InterfaceMode.get(this@AppsActivity)
                 InterfaceMode.entries.forEach { add(Row.Mode(it, it == current)) }
+                // Tilt calibration tools for the landscape (issue #16): compare modes on the phone.
+                val tctx = this@AppsActivity
+                val tm = com.longestpipe.tlp.sensors.TiltSettings.mode(tctx)
+                add(Row.Action("TILT · ${tm.label} ▸") {
+                    com.longestpipe.tlp.sensors.TiltSettings.setMode(tctx, tm.next()); refresh()
+                })
+                val diagOn = com.longestpipe.tlp.sensors.TiltSettings.diagnostic(tctx)
+                add(Row.Action("TILT READOUT ON HOME · ${if (diagOn) "ON" else "OFF"}", highlight = diagOn) {
+                    com.longestpipe.tlp.sensors.TiltSettings.setDiagnostic(tctx, !diagOn); refresh()
+                })
 
                 add(Row.Header("DAILY INSPIRATION · BROADCAST · MUSIC · ASSISTANT"))
                 val ctx = this@AppsActivity

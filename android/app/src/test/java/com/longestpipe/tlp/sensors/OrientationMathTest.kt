@@ -92,4 +92,13 @@ class OrientationMathTest {
         s.shape(0L, Tilt(30f, 0f)); s.reset()
         assertEquals(45f, s.shape(1_000_000_000L, Tilt(80f, 0f)).beta, 0.01f)
     }
+
+    @Test fun steadyShaperNeverDrifts() {
+        val s = TiltShaper(baselineSeconds = Float.POSITIVE_INFINITY)
+        s.shape(0L, Tilt(60f, 0f))
+        var t = Tilt(0f, 0f); var ns = 0L
+        repeat(60 * 50) { ns += 20_000_000L; t = s.shape(ns, Tilt(70f, 4f)) } // held 60 s
+        assertEquals(45f + 25f, t.beta, 0.01f)
+        assertEquals(10f, t.gamma, 0.01f)
+    }
 }

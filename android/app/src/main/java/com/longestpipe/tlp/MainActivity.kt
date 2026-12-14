@@ -33,6 +33,7 @@ import com.longestpipe.tlp.inspiration.Inspiration
 import com.longestpipe.tlp.capture.PageNoteImport
 import com.longestpipe.tlp.sensors.OrientationSource
 import com.longestpipe.tlp.sensors.Tilt
+import com.longestpipe.tlp.sensors.TiltSettings
 import java.util.Locale
 import java.util.concurrent.Executors
 
@@ -49,6 +50,7 @@ import java.util.concurrent.Executors
 class MainActivity : ComponentActivity() {
 
     private var webView: WebView? = null
+    private var diag: android.widget.TextView? = null // optional tilt readout (Apps → TILT DIAGNOSTIC)
     private var loadedMode: InterfaceMode? = null
     private var pageReady = false
     private var resumed = false
@@ -121,18 +123,33 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         resumed = true
         // The interface may have been switched from the Apps chamber.
-        if (webView != null && loadedMode != InterfaceMode.get(this)) {
+        if (webView != null && (loadedMode != InterfaceMode.get(this) || (diag != null) != TiltSettings.diagnostic(this))) {
             showInstrument()
         } else {
             webView?.onResume()
         }
         updateSensors()
         if (pendingUnlock) deliverUnlock()
-        refreshWallet() // the day may have changed, or a skip happened
+        refreshWallet() // the hour may have changed, or a skip happened
+        scheduleHourly()
+    }
+
+    // The archive item changes on the hour; refresh the wallet then if the home is in front.
+    private val ui = android.os.Handler(android.os.Looper.getMainLooper())
+    private val hourly = Runnable { if (resumed) { refreshWallet(); scheduleHourly() } }
+
+    private fun scheduleHourly() {
+        ui.removeCallbacks(hourly)
+        val now = System.currentTimeMillis()
+        val next = (now / 3_600_000L + 1) * 3_600_000L + 2_000L
+        ui.postDelayed(hourly, next - now)
     }
 
     override fun onPause() {
         resumed = false
+        // Gyre Lite and the organ must never play on after Home, an app switch or screen lock.
+        webView?.evaluateJavascript("window.TLPHost&&TLPHost.stopInstruments()", null)
+        ui.removeCallbacks(hourly)
         tiltSource.stop() // never listen while the home screen is not in front
         webView?.onPause()
         super.onPause()
@@ -182,7 +199,18 @@ class MainActivity : ComponentActivity() {
         loadedMode = mode
         pageReady = false
         webView = wv
-        setContentView(wv)
+        val frame = android.widget.FrameLayout(this)
+        frame.addView(wv)
+        diag = if (TiltSettings.diagnostic(this)) {
+            android.widget.TextView(this).apply {
+                setTextColor(Ui.HIGHLIGHT); textSize = 10f; typeface = android.graphics.Typeface.MONOSPACE
+                setBackgroundColor(android.graphics.Color.argb(170, 0, 0, 0))
+                val p = Ui.dp(context, 6f); setPadding(p, p, p, p)
+                text = "TILT ${TiltSettings.mode(context).name}\nwaiting for sensor…"
+                isClickable = false
+            }.also { frame.addView(it, android.widget.FrameLayout.LayoutParams(-2, -2, android.view.Gravity.TOP or android.view.Gravity.START)) }
+        } else null
+        setContentView(frame)
         wv.loadUrl("https://$ASSET_HOST/assets/${mode.path}")
     }
 
@@ -244,9 +272,13 @@ class MainActivity : ComponentActivity() {
         if (want) tiltSource.start() else tiltSource.stop()
     }
 
-    private fun onTilt(t: Tilt) {
+    private fun onTilt(raw: Tilt, t: Tilt) {
         val wv = webView ?: return
         if (!pageReady) return
+        diag?.text = String.format(
+            Locale.US, "TILT %s\nraw  β %6.1f  γ %6.1f\nsent β %6.1f  γ %6.1f",
+            TiltSettings.mode(this).name, raw.beta, raw.gamma, t.beta, t.gamma,
+        )
         wv.evaluateJavascript(
             String.format(Locale.US, "window.TLP&&TLP.orientation&&TLP.orientation(%.1f,%.1f)", t.beta, t.gamma),
             null,
@@ -269,7 +301,7 @@ class MainActivity : ComponentActivity() {
             val name = try { Inspiration.preview(this) } catch (e: Exception) { Log.w(TAG, "wallet preview", e); null }
             if (name != null && name.matches(Regex("[A-Za-z0-9._-]+"))) runOnUiThread {
                 webView?.evaluateJavascript(
-                    "window.TLPHost&&TLPHost.setWalletPreview&&TLPHost.setWalletPreview('https://$ASSET_HOST/local/$name')",
+                    "window.TLPHost&&TLPHost.setWalletPreview('https://$ASSET_HOST/local/$name')",
                     null,
                 )
             }
@@ -322,6 +354,7 @@ class MainActivity : ComponentActivity() {
     // --- Fallback -------------------------------------------------------------
 
     private fun releaseWebView() {
+        diag = null
         tiltSource.stop()
         pageReady = false
         val wv = webView ?: return
@@ -344,12 +377,12 @@ class MainActivity : ComponentActivity() {
         column.addView(Ui.text(this, reason, 16f).apply { setPadding(0, pad, 0, pad) })
         column.addView(Ui.button(this, "▦ APPS") { startActivity(Intent(this, AppsActivity::class.java)) })
         column.addView(Ui.button(this, "↻ RELOAD INSTRUMENT") { showInstrument() })
-        if (mode.experimental) {
-            column.addView(Ui.button(this, "↩ BACK TO CLASSIC PIPE") {
-                InterfaceMode.set(this, InterfaceMode.CLASSIC)
-                showInstrument()
-            })
-        }
+        // Switch to the other capture home in case one page is the problem.
+        val other = if (mode == InterfaceMode.HOME_V04) InterfaceMode.HOME_V03 else InterfaceMode.HOME_V04
+        column.addView(Ui.button(this, "↩ USE ${other.label}") {
+            InterfaceMode.set(this, other)
+            showInstrument()
+        })
         Essential.entries.forEach { e -> column.addView(Ui.button(this, e.label) { e.open(this) }) }
         setContentView(ScrollView(this).apply { setBackgroundColor(Ui.BLACK); addView(column) })
     }

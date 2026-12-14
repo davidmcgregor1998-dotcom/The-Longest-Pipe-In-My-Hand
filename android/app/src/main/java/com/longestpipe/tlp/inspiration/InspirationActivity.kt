@@ -69,7 +69,7 @@ class InspirationActivity : ComponentActivity() {
             meta.text = "DAILY INSPIRATION"
             title.text = "Choose a folder"
             content.addView(body("Pick a folder on this phone with images, poems or notes (.txt, .md) and reading lists (.pdf). " +
-                "One item is chosen each day and stays the same all day. Only that folder is readable by the app; nothing leaves the phone."))
+                "One item is chosen each hour and stays the same for that hour. Only that folder is readable by the app; nothing leaves the phone."))
             actions.addView(Ui.button(this, "CHOOSE FOLDER") { pickFolder.launch(null) }.apply { setTextColor(Ui.HIGHLIGHT) })
             return
         }
@@ -90,14 +90,14 @@ class InspirationActivity : ComponentActivity() {
             actions.addView(Ui.button(this, "CHANGE FOLDER") { pickFolder.launch(null) }.apply { setTextColor(Ui.HIGHLIGHT) })
             return
         }
-        meta.text = "TODAY · ${t.index + 1} OF ${t.count}"
+        meta.text = "THIS HOUR · ${t.index + 1} OF ${t.count}"
         title.text = t.item.name.substringAfterLast('/').substringBeforeLast('.')
         when (t.item.kind) {
             Inspiration.Kind.IMAGE -> showImage(t)
             Inspiration.Kind.TEXT -> showText(t)
             Inspiration.Kind.PDF -> showPdf(t)
         }
-        actions.addView(Ui.button(this, "SKIP → ANOTHER FOR TODAY") { Inspiration.skip(this); load() })
+        actions.addView(Ui.button(this, "SKIP → ANOTHER FOR THIS HOUR") { Inspiration.skip(this); load() })
         actions.addView(Ui.button(this, "CHANGE FOLDER") { pickFolder.launch(Inspiration.folder(this)) })
     }
 
