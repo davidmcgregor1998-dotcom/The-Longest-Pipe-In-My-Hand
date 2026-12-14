@@ -39,10 +39,17 @@ async function audio(section){
 }
 function draw(live){
  if(!roots)return;const c=roots.canvas,g=c.getContext('2d');if(!g)return;
- const w=c.width,h=c.height;g.fillStyle='#121719';g.fillRect(0,0,w,h);
- g.strokeStyle='#465258';g.lineWidth=1;g.beginPath();g.moveTo(8,h/2);g.lineTo(w-8,h/2);g.moveTo(w/2,8);g.lineTo(w/2,h-8);g.stroke();
- if(live&&gyro){const data=gyro.data;gyro.analyser.getByteTimeDomainData(data);g.strokeStyle='#c3e0d9';g.lineWidth=1.4;g.beginPath();for(let i=0;i<data.length;i++){const x=8+i*(w-16)/(data.length-1),y=h/2+(data[i]-128)*h/256;i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();g.fillStyle='#9bcce5';g.fillRect(w-17,8,6,6)}
- else{g.fillStyle='#7b878b';g.fillRect(w-17,8,6,6)}
+ const w=c.width,h=c.height;g.fillStyle='#0d1011';g.fillRect(0,0,w,h);
+ g.lineWidth=.7;g.strokeStyle='#303637';g.beginPath();g.moveTo(9,h/2);g.lineTo(w-9,h/2);g.moveTo(w/2,18);g.lineTo(w/2,h-18);
+ for(let i=1;i<10;i++){const x=10+i*(w-20)/10;g.moveTo(x,h-8);g.lineTo(x,h-12)}
+ for(let i=1;i<6;i++){const y=18+i*(h-36)/6;g.moveTo(8,y);g.lineTo(12,y)}
+ g.stroke();
+ g.font='8px monospace';g.fillStyle='#939a98';g.fillText('GYRE / III',9,12);
+ g.textAlign='right';g.fillText(live?'LIVE':'OFF',w-10,12);g.textAlign='left';
+ if(live&&gyro){const data=gyro.data;gyro.analyser.getByteTimeDomainData(data);
+  function trace(){g.beginPath();for(let i=0;i<data.length;i++){const x=13+i*(w-26)/(data.length-1),y=h/2+(data[i]-128)*(h-30)/256;i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}
+  g.strokeStyle='#a8afab40';g.lineWidth=3;trace();g.strokeStyle='#e3e7df';g.lineWidth=1;trace();
+ }
 }
 function tick(){if(!gyro||!audible('gyre')){if(gyro)stop();return}draw(true);frame=requestAnimationFrame(tick)}
 function endGyre(){
