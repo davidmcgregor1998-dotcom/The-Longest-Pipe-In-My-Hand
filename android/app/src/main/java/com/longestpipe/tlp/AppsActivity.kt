@@ -28,6 +28,7 @@ class AppsActivity : ComponentActivity() {
         data class Header(val text: String) : Row
         data class Ess(val essential: Essential) : Row
         data class App(val entry: AppEntry) : Row
+        data class Mode(val mode: InterfaceMode, val selected: Boolean) : Row
     }
 
     private var all: List<AppEntry> = emptyList()
@@ -97,6 +98,10 @@ class AppsActivity : ComponentActivity() {
             if (filter.isEmpty()) {
                 add(Row.Header("ESSENTIALS"))
                 Essential.entries.forEach { add(Row.Ess(it)) }
+                // Reversible switch between the classic pipe and experiments.
+                add(Row.Header("HOME SCREEN INTERFACE"))
+                val current = InterfaceMode.get(this@AppsActivity)
+                InterfaceMode.entries.forEach { add(Row.Mode(it, it == current)) }
             }
             add(Row.Header("INSTALLED"))
             apps.forEach { add(Row.App(it)) }
@@ -110,6 +115,14 @@ class AppsActivity : ComponentActivity() {
             is Row.Header -> return
             is Row.Ess -> row.essential.open(this)
             is Row.App -> AppCatalog.launch(this, row.entry)
+            is Row.Mode -> {
+                if (!row.selected) {
+                    InterfaceMode.set(this, row.mode)
+                    Toast.makeText(this, "HOME SCREEN: ${row.mode.label}", Toast.LENGTH_SHORT).show()
+                }
+                finish() // the home screen reloads with the chosen interface
+                true
+            }
         }
         if (!ok) Toast.makeText(this, "UNAVAILABLE", Toast.LENGTH_SHORT).show()
     }
@@ -141,7 +154,9 @@ class AppsActivity : ComponentActivity() {
                 is Row.Header -> row.text
                 is Row.Ess -> row.essential.label
                 is Row.App -> row.entry.label
+                is Row.Mode -> (if (row.selected) "● " else "○ ") + row.mode.label
             }
+            if (row !is Row.Header) tv.setTextColor(if (row is Row.Mode && row.selected) Ui.HIGHLIGHT else Ui.TEXT)
             return tv
         }
     }

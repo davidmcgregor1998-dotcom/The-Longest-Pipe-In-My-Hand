@@ -1,9 +1,7 @@
-// Android-owned adapter injected after prototype/index.html loads.
-// It does not modify the prototype; it only reads its public DOM hooks
-// (#home, #back, #room, [data-room="Apps"]) so the native shell can drive
-// Home/Back and route the Apps chamber to the native app list.
-// Proposed follow-up for the design track: expose window.TLP.home()/back()
-// directly so this file can shrink to nothing.
+// Android-owned adapter injected after a prototype page loads. It never edits the page.
+// Pages that expose window.TLP (First Metre does) are driven only through it.
+// Older pages without window.TLP are driven through their DOM hooks
+// (#home, #back, #room, [data-room="Apps"]).
 (function () {
   if (window.TLPHost) return;
   var q = function (s) { return document.querySelector(s); };
@@ -34,7 +32,9 @@
   };
 
   // With a native bridge present, the Apps chamber is the native list.
+  // Pages with window.TLP already send openApp themselves, so leave them alone.
   document.addEventListener('click', function (e) {
+    if (window.TLP) return;
     var t = e.target && e.target.closest && e.target.closest('[data-room="Apps"]');
     if (!t || !window.TLPNative) return;
     e.preventDefault();

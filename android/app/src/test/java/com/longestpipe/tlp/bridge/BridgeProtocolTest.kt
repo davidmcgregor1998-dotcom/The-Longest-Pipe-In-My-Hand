@@ -63,9 +63,17 @@ class BridgeProtocolTest {
     }
 
     @Test fun mockTypesAccepted() {
-        assertEquals(BridgeAction.Capture, accepted("""{"version":1,"type":"capture","payload":{}}"""))
+        assertEquals(BridgeAction.Capture(null), accepted("""{"version":1,"type":"capture","payload":{}}"""))
         assertEquals(BridgeAction.OpenArchive, accepted("""{"version":1,"type":"openArchive","payload":{}}"""))
         assertEquals(BridgeAction.Assistant, accepted("""{"version":1,"type":"assistant","payload":{}}"""))
+    }
+
+    @Test fun captureModesFromFirstMetre() {
+        assertEquals(BridgeAction.Capture("voice"), accepted("""{"version":1,"type":"capture","payload":{"mode":"voice"}}"""))
+        rejected("""{"version":1,"type":"capture","payload":{"mode":"video"}}""")
+        rejected("""{"version":1,"type":"capture","payload":{"mode":"camera"}}""")
+        rejected("""{"version":1,"type":"capture","payload":{"mode":42}}""")
+        rejected("""{"version":1,"type":"capture","payload":{"mode":"VOICE"}}""")
     }
 
     @Test fun envelopeValidation() {

@@ -1,9 +1,14 @@
 package com.longestpipe.tlp
 
 import android.annotation.SuppressLint
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.util.Log
 import android.view.ViewGroup
 import android.webkit.RenderProcessGoneDetail
@@ -17,21 +22,36 @@ import android.widget.ScrollView
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
 import androidx.webkit.WebViewAssetLoader
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import com.longestpipe.tlp.apps.Essential
 import com.longestpipe.tlp.bridge.ActionRouter
 import com.longestpipe.tlp.bridge.BridgeProtocol
 import com.longestpipe.tlp.bridge.NativeBridge
 import com.longestpipe.tlp.bridge.ParseResult
+import com.longestpipe.tlp.sensors.OrientationSource
+import com.longestpipe.tlp.sensors.Tilt
+import java.util.Locale
 
 /**
- * Home activity. Hosts prototype/index.html in a WebView and adapts it:
+ * Home activity. Hosts a page from prototype/ in a WebView and adapts it:
  * Home → central junction, Back → close chamber, Apps → native list.
+ *
+ * The page is chosen by [InterfaceMode]: the classic pipe (default) or an opt-in
+ * experiment such as First Metre, which also receives screen-relative tilt and
+ * real unlock events through window.TLP.
+ *
  * If the WebView is missing or crashes, a native fallback keeps the phone usable.
  */
 class MainActivity : ComponentActivity() {
 
     private var webView: WebView? = null
+    private var loadedMode: InterfaceMode? = null
+    private var pageReady = false
+    private var resumed = false
+    private var pendingUnlock = false
     private val router by lazy { ActionRouter(this) }
+    private val tiltSource by lazy { OrientationSource(this, ::onTilt) }
 
     private val assetLoader by lazy {
         WebViewAssetLoader.Builder()
@@ -44,8 +64,28 @@ class MainActivity : ComponentActivity() {
         assets.open("tlp/adapter.js").bufferedReader().use { it.readText() }
     }
 
+    private val nativeTiltScript by lazy {
+        assets.open("tlp/native-tilt.js").bufferedReader().use { it.readText() }
+    }
+
+    /** ACTION_USER_PRESENT: sent by the system only when the user unlocks the keyguard. */
+    private val unlockReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action != Intent.ACTION_USER_PRESENT) return
+            pendingUnlock = true
+            if (resumed) deliverUnlock()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val filter = IntentFilter(Intent.ACTION_USER_PRESENT)
+        if (Build.VERSION.SDK_INT >= 33) {
+            // A protected system broadcast: only the system can send it.
+            registerReceiver(unlockReceiver, filter, RECEIVER_EXPORTED)
+        } else {
+            registerReceiver(unlockReceiver, filter)
+        }
         showInstrument()
         onBackPressedDispatcher.addCallback(this) { handleBack() }
     }
@@ -58,6 +98,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        tiltSource.stop()
+        try { unregisterReceiver(unlockReceiver) } catch (_: IllegalArgumentException) { }
         webView?.let { (it.parent as? ViewGroup)?.removeView(it); it.destroy() }
         webView = null
         super.onDestroy()
@@ -65,10 +107,20 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        webView?.onResume()
+        resumed = true
+        // The interface may have been switched from the Apps chamber.
+        if (webView != null && loadedMode != InterfaceMode.get(this)) {
+            showInstrument()
+        } else {
+            webView?.onResume()
+        }
+        updateSensors()
+        if (pendingUnlock) deliverUnlock()
     }
 
     override fun onPause() {
+        resumed = false
+        tiltSource.stop() // never listen while the home screen is not in front
         webView?.onPause()
         super.onPause()
     }
@@ -90,7 +142,7 @@ class MainActivity : ComponentActivity() {
         wv.setBackgroundColor(Ui.BLACK)
         wv.settings.apply {
             javaScriptEnabled = true
-            domStorageEnabled = true // the prototype saves notes to localStorage
+            domStorageEnabled = true // the pages save notes to localStorage
             allowFileAccess = false
             allowContentAccess = false
             setGeolocationEnabled(false)
@@ -99,9 +151,21 @@ class MainActivity : ComponentActivity() {
         }
         wv.webViewClient = InstrumentClient()
         wv.addJavascriptInterface(NativeBridge(::onBridgeMessage), "TLPNative")
+        val mode = InterfaceMode.get(this)
+        if (mode.experimental) {
+            // Must run before the page's own scripts, or its deviceorientation
+            // listener would also receive browser tilt (verified in a headless test).
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+                WebViewCompat.addDocumentStartJavaScript(wv, nativeTiltScript, setOf("https://$ASSET_HOST"))
+            } else {
+                Log.w(TAG, "DOCUMENT_START_SCRIPT unsupported; page may also receive browser tilt")
+            }
+        }
+        loadedMode = mode
+        pageReady = false
         webView = wv
         setContentView(wv)
-        wv.loadUrl(START_URL)
+        wv.loadUrl("https://$ASSET_HOST/assets/${mode.path}")
     }
 
     private inner class InstrumentClient : WebViewClient() {
@@ -113,7 +177,11 @@ class MainActivity : ComponentActivity() {
             !isOwnOrigin(request.url)
 
         override fun onPageFinished(view: WebView, url: String) {
-            if (isOwnOrigin(Uri.parse(url))) view.evaluateJavascript(adapterScript, null)
+            if (view != webView || !isOwnOrigin(Uri.parse(url))) return
+            view.evaluateJavascript(adapterScript, null)
+            pageReady = true
+            updateSensors()
+            if (pendingUnlock && resumed) deliverUnlock()
         }
 
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
@@ -140,6 +208,34 @@ class MainActivity : ComponentActivity() {
                 is ParseResult.Rejected -> Log.w(TAG, "bridge message rejected: ${r.reason}")
             }
         }
+    }
+
+    // --- Tilt and unlock (experimental interfaces only) -------------------------
+
+    private fun reduceMotion(): Boolean =
+        Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+
+    private fun updateSensors() {
+        val want = resumed && pageReady && webView != null &&
+            loadedMode?.experimental == true && !reduceMotion()
+        if (want) tiltSource.start() else tiltSource.stop()
+    }
+
+    private fun onTilt(t: Tilt) {
+        val wv = webView ?: return
+        if (!pageReady) return
+        wv.evaluateJavascript(
+            String.format(Locale.US, "window.TLP&&TLP.orientation&&TLP.orientation(%.1f,%.1f)", t.beta, t.gamma),
+            null,
+        )
+    }
+
+    private fun deliverUnlock() {
+        val wv = webView ?: return
+        if (!pageReady) return // delivered from onPageFinished instead
+        pendingUnlock = false
+        if (loadedMode?.experimental != true) return
+        wv.evaluateJavascript("window.TLP&&TLP.unlock&&TLP.unlock()", null)
     }
 
     // --- Home / Back ----------------------------------------------------------
@@ -175,6 +271,8 @@ class MainActivity : ComponentActivity() {
     // --- Fallback -------------------------------------------------------------
 
     private fun releaseWebView() {
+        tiltSource.stop()
+        pageReady = false
         val wv = webView ?: return
         webView = null
         (wv.parent as? ViewGroup)?.removeView(wv)
@@ -190,10 +288,17 @@ class MainActivity : ComponentActivity() {
             setPadding(pad, pad, pad, pad)
             setBackgroundColor(Ui.BLACK)
         }
-        column.addView(Ui.text(this, "TLP / FALLBACK", 10f, Ui.DIM))
+        val mode = InterfaceMode.get(this)
+        column.addView(Ui.text(this, "TLP / FALLBACK · ${mode.label}", 10f, Ui.DIM))
         column.addView(Ui.text(this, reason, 16f).apply { setPadding(0, pad, 0, pad) })
         column.addView(Ui.button(this, "▦ APPS") { startActivity(Intent(this, AppsActivity::class.java)) })
         column.addView(Ui.button(this, "↻ RELOAD INSTRUMENT") { showInstrument() })
+        if (mode.experimental) {
+            column.addView(Ui.button(this, "↩ BACK TO CLASSIC PIPE") {
+                InterfaceMode.set(this, InterfaceMode.CLASSIC)
+                showInstrument()
+            })
+        }
         Essential.entries.forEach { e -> column.addView(Ui.button(this, e.label) { e.open(this) }) }
         setContentView(ScrollView(this).apply { setBackgroundColor(Ui.BLACK); addView(column) })
     }
@@ -204,6 +309,5 @@ class MainActivity : ComponentActivity() {
     private companion object {
         const val TAG = "TLP/Main"
         const val ASSET_HOST = WebViewAssetLoader.DEFAULT_DOMAIN
-        const val START_URL = "https://$ASSET_HOST/assets/index.html"
     }
 }

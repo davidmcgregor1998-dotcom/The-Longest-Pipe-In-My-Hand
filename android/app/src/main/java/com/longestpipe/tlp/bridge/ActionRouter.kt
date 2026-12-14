@@ -27,7 +27,7 @@ class ActionRouter(private val activity: Activity) {
                     note("NOT INSTALLED: ${action.packageName}")
                 }
 
-            BridgeAction.Capture -> mock("CAPTURE")
+            is BridgeAction.Capture -> mock(if (action.mode == "voice") "VOICE CAPTURE" else "CAPTURE")
             BridgeAction.OpenArchive -> mock("ARCHIVE")
             BridgeAction.Assistant -> mock("ASSISTANT")
             is BridgeAction.Broadcast -> mock("BROADCAST ${action.minutes} MIN — NOTHING BLOCKED")

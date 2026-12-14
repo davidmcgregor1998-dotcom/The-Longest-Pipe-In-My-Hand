@@ -30,6 +30,12 @@ android {
     sourceSets.getByName("main") {
         assets.srcDirs("src/main/assets", prototypeDir)
     }
+    androidResources {
+        // aapt's defaults, plus: the design track's source ZIP and single-file
+        // standalone copy live in prototype/ for humans and aren't needed on the phone.
+        ignoreAssetsPattern =
+            "!.svn:!.git:!.ds_store:!*.scc:.*:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~:!*.zip:!standalone.html"
+    }
 
     // CI restores a fixed test key here (from a repo secret, never committed) so new
     // builds install over old ones. Without it, the standard throwaway debug key is used.
