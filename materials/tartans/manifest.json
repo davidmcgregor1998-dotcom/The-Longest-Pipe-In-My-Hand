@@ -1,0 +1,298 @@
+{
+  "version": 1,
+  "collection": "David McGregor \u2014 original gradient tartans",
+  "license": "All rights reserved by the artist. Not covered by any future code licence for this repository.",
+  "originalsAreUnmodified": true,
+  "items": [
+    {
+      "id": "tartan-01",
+      "file": "originals/tartan-01.webp",
+      "source": "1000022948.webp",
+      "width": 2048,
+      "height": 2048,
+      "format": "webp",
+      "mode": "RGB",
+      "transparent": false,
+      "bytes": 202952,
+      "sha256": "41daa1a97e5884c58490041d80f0d89c994e4fd35c5c97ca17c37ee9726f680d",
+      "palette": [
+        "#7a7b7e",
+        "#6e5975",
+        "#732472",
+        "#286d8c",
+        "#2c3a59"
+      ],
+      "description": "grey ground, magenta and cyan glitch panels, fine black rules",
+      "edgeSeam": {
+        "leftRight": 37.6,
+        "topBottom": 35.9,
+        "neighbourAverage": 1.9,
+        "likelyTiles": false
+      }
+    },
+    {
+      "id": "tartan-02",
+      "file": "originals/tartan-02.webp",
+      "source": "1000022949.webp",
+      "width": 2048,
+      "height": 2048,
+      "format": "webp",
+      "mode": "RGBA",
+      "transparent": true,
+      "bytes": 716524,
+      "sha256": "1d5c3d01707a20e754eec29e055cca2a54b615fc2479dfe183ad1163fe81a729",
+      "palette": [
+        "#8a8d8c",
+        "#adaca7",
+        "#424f45",
+        "#c3b660",
+        "#82bc5c"
+      ],
+      "description": "silver-grey ribbed bars fading into yellow-green, grain",
+      "edgeSeam": {
+        "leftRight": 23.4,
+        "topBottom": 19.3,
+        "neighbourAverage": 3.9,
+        "likelyTiles": false
+      }
+    },
+    {
+      "id": "tartan-03",
+      "file": "originals/tartan-03.webp",
+      "source": "1000022950.webp",
+      "width": 2048,
+      "height": 2048,
+      "format": "webp",
+      "mode": "RGB",
+      "transparent": false,
+      "bytes": 225098,
+      "sha256": "626a9a9902ff5db8180ea9600b78fb94a1b3d45c4e7af19a8737685daead2449",
+      "palette": [
+        "#716611",
+        "#959159",
+        "#8d8b20",
+        "#b8bb75",
+        "#188f10"
+      ],
+      "description": "yellow-olive glitch weave with bright green stripes",
+      "edgeSeam": {
+        "leftRight": 38.8,
+        "topBottom": 7.1,
+        "neighbourAverage": 1.3,
+        "likelyTiles": false
+      },
+      "variantOf": "tartan-07",
+      "variantNote": "same weave, yellow-olive colourway"
+    },
+    {
+      "id": "tartan-04",
+      "file": "originals/tartan-04.webp",
+      "source": "1000022951.webp",
+      "width": 2048,
+      "height": 2048,
+      "format": "webp",
+      "mode": "RGB",
+      "transparent": false,
+      "bytes": 69708,
+      "sha256": "22fad91574df54d4aab784e1193fbdf986da8370ba7e444a2b17f213b9fd5bcf",
+      "palette": [
+        "#875f70",
+        "#865f4e",
+        "#656167",
+        "#776285",
+        "#982e84"
+      ],
+      "description": "magenta stripe into washed olive and lilac (paler twin of 08)",
+      "edgeSeam": {
+        "leftRight": 32.6,
+        "topBottom": 18.8,
+        "neighbourAverage": 0.3,
+        "likelyTiles": false
+      },
+      "variantOf": "tartan-08",
+      "variantNote": "near-identical, slightly paler"
+    },
+    {
+      "id": "tartan-05",
+      "file": "originals/tartan-05.webp",
+      "source": "1000022952.webp",
+      "width": 2048,
+      "height": 2048,
+      "format": "webp",
+      "mode": "RGB",
+      "transparent": false,
+      "bytes": 63082,
+      "sha256": "ad104fb6f49f5f019cfe193c763b7a5368137b509320e033138f0410630dc94f",
+      "palette": [
+        "#fbc6a6",
+        "#fdf4dc",
+        "#f6d7bf",
+        "#c4aaad",
+        "#603a92"
+      ],
+      "description": "peach and cream ground, violet grid lines",
+      "edgeSeam": {
+        "leftRight": 17.7,
+        "topBottom": 12.6,
+        "neighbourAverage": 0.5,
+        "likelyTiles": false
+      }
+    },
+    {
+      "id": "tartan-06",
+      "file": "originals/tartan-06.webp",
+      "source": "1000022953.webp",
+      "width": 2048,
+      "height": 2048,
+      "format": "webp",
+      "mode": "RGB",
+      "transparent": false,
+      "bytes": 510308,
+      "sha256": "0c46b25f06e4f5950eb8437cfe2055b23f47a4d6a1260557efb54e0142e9c224",
+      "palette": [
+        "#414146",
+        "#6a6b6d",
+        "#e2e2de",
+        "#bcbdb5",
+        "#979798"
+      ],
+      "description": "white bars over grey-violet glitch cells",
+      "edgeSeam": {
+        "leftRight": 17.9,
+        "topBottom": 46.3,
+        "neighbourAverage": 2.0,
+        "likelyTiles": false
+      }
+    },
+    {
+      "id": "tartan-07",
+      "file": "originals/tartan-07.webp",
+      "source": "1000022954.webp",
+      "width": 2048,
+      "height": 2048,
+      "format": "webp",
+      "mode": "RGB",
+      "transparent": false,
+      "bytes": 276590,
+      "sha256": "09a689a9704d01238516985fa3d273e82d6a830374f55f887a3f4a572872374f",
+      "palette": [
+        "#776e80",
+        "#4e5f1d",
+        "#3d605a",
+        "#125d26",
+        "#6d7b43"
+      ],
+      "description": "green, lilac and teal glitch weave with black line drawing",
+      "edgeSeam": {
+        "leftRight": 24.0,
+        "topBottom": 12.1,
+        "neighbourAverage": 1.9,
+        "likelyTiles": false
+      }
+    },
+    {
+      "id": "tartan-08",
+      "file": "originals/tartan-08.webp",
+      "source": "1000022955.webp",
+      "width": 2048,
+      "height": 2048,
+      "format": "webp",
+      "mode": "RGB",
+      "transparent": false,
+      "bytes": 72640,
+      "sha256": "4e614cf98c878ba23dc4c6aba08d88c9537ff54976f7667b507619f31e17fd88",
+      "palette": [
+        "#88556c",
+        "#8b5344",
+        "#5d5862",
+        "#755188",
+        "#9d2887"
+      ],
+      "description": "magenta stripe into olive and lilac haze",
+      "edgeSeam": {
+        "leftRight": 34.3,
+        "topBottom": 23.0,
+        "neighbourAverage": 0.3,
+        "likelyTiles": false
+      }
+    },
+    {
+      "id": "tartan-09",
+      "file": "originals/tartan-09.webp",
+      "source": "1000022956.webp",
+      "width": 2048,
+      "height": 2048,
+      "format": "webp",
+      "mode": "RGBA",
+      "transparent": true,
+      "bytes": 953666,
+      "sha256": "f8e4031614e3448db5c762d549f66ddd7d7714b642dc147537cb614986dec0d2",
+      "palette": [
+        "#0d0c0d",
+        "#1e191e",
+        "#362536",
+        "#573b57",
+        "#7f5c7f"
+      ],
+      "description": "black and lilac check with grain, yellow-green crosshair lines",
+      "edgeSeam": {
+        "leftRight": 11.2,
+        "topBottom": 44.3,
+        "neighbourAverage": 5.6,
+        "likelyTiles": false
+      }
+    },
+    {
+      "id": "tartan-10",
+      "file": "originals/tartan-10.webp",
+      "source": "1000022957.webp",
+      "width": 2048,
+      "height": 2048,
+      "format": "webp",
+      "mode": "RGB",
+      "transparent": false,
+      "bytes": 46178,
+      "sha256": "69e82b39ad513673030ed8b4ccc40d0b5c9873c0c20f2387adabdfa2d153dfb9",
+      "palette": [
+        "#dddb86",
+        "#ce8454",
+        "#8e1c19",
+        "#a65039",
+        "#d4130c"
+      ],
+      "description": "soft red, maroon and pale yellow blur",
+      "edgeSeam": {
+        "leftRight": 0.4,
+        "topBottom": 0.4,
+        "neighbourAverage": 0.2,
+        "likelyTiles": true
+      }
+    },
+    {
+      "id": "tartan-11",
+      "file": "originals/tartan-11.webp",
+      "source": "1000022958.webp",
+      "width": 2048,
+      "height": 2048,
+      "format": "webp",
+      "mode": "RGB",
+      "transparent": false,
+      "bytes": 133564,
+      "sha256": "d75313fea1037a404ffecd6101db8040fb7a2b9d739d44d8e2d386d4a96a6d08",
+      "palette": [
+        "#b21fd9",
+        "#c12699",
+        "#c52d53",
+        "#8f1db2",
+        "#bb55dd"
+      ],
+      "description": "magenta, red and violet stripes with fine bright cross-lines",
+      "edgeSeam": {
+        "leftRight": 21.4,
+        "topBottom": 19.8,
+        "neighbourAverage": 0.8,
+        "likelyTiles": false
+      }
+    }
+  ]
+}
