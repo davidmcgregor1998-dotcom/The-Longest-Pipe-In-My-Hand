@@ -28,15 +28,6 @@
       if (window.TLP && typeof window.TLP.back === 'function') return !!window.TLP.back();
       if (roomOpen()) { var b = q('#back'); if (b) { b.click(); return true; } }
       return false;
-    },
-    // Called by native code for experimental pages: native, screen-relative tilt
-    // arrives through TLP.orientation(), so the browser's own deviceorientation
-    // events are stopped before the page sees them. One input path, never two.
-    useNativeOrientation: function () {
-      if (this._nativeOrientation) return true;
-      this._nativeOrientation = true;
-      window.addEventListener('deviceorientation', function (e) { e.stopImmediatePropagation(); }, true);
-      return true;
     }
   };
 

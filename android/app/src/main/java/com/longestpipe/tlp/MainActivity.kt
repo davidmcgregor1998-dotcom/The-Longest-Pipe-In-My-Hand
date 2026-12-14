@@ -22,6 +22,8 @@ import android.widget.ScrollView
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
 import androidx.webkit.WebViewAssetLoader
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import com.longestpipe.tlp.apps.Essential
 import com.longestpipe.tlp.bridge.ActionRouter
 import com.longestpipe.tlp.bridge.BridgeProtocol
@@ -60,6 +62,10 @@ class MainActivity : ComponentActivity() {
 
     private val adapterScript by lazy {
         assets.open("tlp/adapter.js").bufferedReader().use { it.readText() }
+    }
+
+    private val nativeTiltScript by lazy {
+        assets.open("tlp/native-tilt.js").bufferedReader().use { it.readText() }
     }
 
     /** ACTION_USER_PRESENT: sent by the system only when the user unlocks the keyguard. */
@@ -146,6 +152,15 @@ class MainActivity : ComponentActivity() {
         wv.webViewClient = InstrumentClient()
         wv.addJavascriptInterface(NativeBridge(::onBridgeMessage), "TLPNative")
         val mode = InterfaceMode.get(this)
+        if (mode.experimental) {
+            // Must run before the page's own scripts, or its deviceorientation
+            // listener would also receive browser tilt (verified in a headless test).
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+                WebViewCompat.addDocumentStartJavaScript(wv, nativeTiltScript, setOf("https://$ASSET_HOST"))
+            } else {
+                Log.w(TAG, "DOCUMENT_START_SCRIPT unsupported; page may also receive browser tilt")
+            }
+        }
         loadedMode = mode
         pageReady = false
         webView = wv
@@ -164,11 +179,6 @@ class MainActivity : ComponentActivity() {
         override fun onPageFinished(view: WebView, url: String) {
             if (view != webView || !isOwnOrigin(Uri.parse(url))) return
             view.evaluateJavascript(adapterScript, null)
-            if (loadedMode?.experimental == true) {
-                // Native tilt replaces the browser's deviceorientation, so the page
-                // never receives the same movement twice.
-                view.evaluateJavascript("window.TLPHost && TLPHost.useNativeOrientation()", null)
-            }
             pageReady = true
             updateSensors()
             if (pendingUnlock && resumed) deliverUnlock()
