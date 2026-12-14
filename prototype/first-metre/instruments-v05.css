@@ -1,0 +1,31 @@
+/* Reference-derived art over the existing working instrument controls. */
+#letters .letters-raster-layer[hidden]{display:none!important}
+#letters.letters-photo{aspect-ratio:795/1586}
+#letters.letters-photo>.tag,#letters.letters-photo>.tlp-apps,#letters.letters-photo>.tlp-return,#letters.letters-photo>img{display:none}
+.letters-raster-layer{position:absolute;inset:0}
+.letters-raster-layer>img,.sound-photo-art{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;object-fit:fill}
+#letters .letter-hit{transform:none;background:transparent;border:0;min-width:44px;min-height:44px;padding:0;color:transparent}
+#letters .letter-hit:active,#letters .letter-hit:focus-visible{background:#ffffff35}
+.letter-t{left:26.2%;top:9.4%;width:50.7%;height:29.3%;clip-path:polygon(2% 0,96% 0,100% 34%,65% 37%,60% 95%,25% 100%,18% 90%,30% 37%,0 35%)}
+.letter-l{left:32%;top:36.2%;width:50.5%;height:25.7%;clip-path:polygon(0 10%,31% 0,58% 62%,91% 46%,100% 76%,92% 88%,32% 100%,19% 83%)}
+.letter-p{left:27%;top:60.1%;width:52.8%;height:30.8%;clip-path:polygon(7% 0,76% 0,95% 11%,100% 34%,95% 51%,78% 62%,44% 63%,39% 99%,0 100%,0 18%)}
+.sound-photo-art[hidden]{display:none!important}
+.sound-section.raster-instrument .sound-shell{display:none}
+#gyre-section.raster-instrument{aspect-ratio:795/1561}
+#gyre-section.raster-instrument .gyre-scope{left:22.6%;top:27.5%;width:53.1%;height:34%;border:0;border-radius:6%;background:#101415;box-shadow:none}
+#gyre-section.raster-instrument .gyre-switch{left:23%;top:65.3%;width:16.4%;height:13%;background:none;border:0;box-shadow:none;color:transparent;font-size:0;overflow:hidden}
+#gyre-section.raster-instrument .gyre-switch:before{inset:8%;background:none;border:0;border-radius:5px;box-shadow:none}
+#gyre-section.raster-instrument .gyre-switch[aria-pressed=true]:before{background:linear-gradient(#3f5b4a38 0 50%,transparent 50%);box-shadow:inset 0 2px 3px #182b2680}
+#organ-section.raster-instrument{aspect-ratio:795/1505}
+#organ-section.raster-instrument .organ-keys{left:11.4%;top:17%;width:53.8%;height:70.4%;display:block;background:none;border:0;box-shadow:none;padding:0;overflow:visible;touch-action:none}
+#organ-section.raster-instrument .organ-key{position:absolute;left:25.1%;top:var(--photo-top);height:var(--photo-height);width:74.9%;min-height:0;transform:none;background:none;border:0;box-shadow:none;border-radius:4px;overflow:visible}
+#organ-section.raster-instrument .organ-key.black{left:0;top:var(--photo-top);width:53.6%;height:8%;min-height:44px;transform:translateY(-50%);z-index:2;border-radius:4px}
+#organ-section.raster-instrument .organ-key:before,#organ-section.raster-instrument .organ-key.black:before{inset:0;background:none;border:0;box-shadow:none;filter:none;transform:none;border-radius:4px}
+#organ-section.raster-instrument .organ-key.black:before{inset:4px 0}
+#organ-section.raster-instrument .organ-key.playing:before{background:#355b6f35;box-shadow:inset 0 1px 3px #192f3d55}
+#organ-section.raster-instrument .organ-key.black.playing:before{background:#a7d4e339;box-shadow:inset 0 1px 4px #10191b}
+#organ-section.raster-instrument .drum-pad{left:68%;width:27.2%;height:10.2%;border:0;background:none;box-shadow:none;color:transparent;font-size:0}
+#organ-section.raster-instrument .drum-pad[data-drum=kick]{top:64.6%}
+#organ-section.raster-instrument .drum-pad[data-drum=snare]{top:76%}
+#organ-section.raster-instrument .drum-pad:before{background:none;border:0;box-shadow:none;inset:0;border-radius:8px}
+#organ-section.raster-instrument .drum-pad.playing:before{background:#15262e45;box-shadow:inset 0 2px 4px #24303670}
