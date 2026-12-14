@@ -25,6 +25,8 @@ import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.longestpipe.tlp.apps.Essential
+import com.longestpipe.tlp.backup.Backup
+import com.longestpipe.tlp.safety.CrashGuard
 import com.longestpipe.tlp.bridge.ActionRouter
 import com.longestpipe.tlp.bridge.BridgeProtocol
 import com.longestpipe.tlp.bridge.NativeBridge
@@ -98,7 +100,12 @@ class MainActivity : ComponentActivity() {
         } else {
             registerReceiver(unlockReceiver, filter)
         }
-        showInstrument()
+        if (CrashGuard.onStart(this)) {
+            // The home kept crashing on start: stay native until asked to try again.
+            showFallback("SAFE MODE · THE HOME SCREEN STOPPED SEVERAL TIMES IN A ROW")
+        } else {
+            showInstrument()
+        }
         onBackPressedDispatcher.addCallback(this) { handleBack() }
     }
 
@@ -137,6 +144,7 @@ class MainActivity : ComponentActivity() {
     // The archive item changes on the hour; refresh the wallet then if the home is in front.
     private val ui = android.os.Handler(android.os.Looper.getMainLooper())
     private val hourly = Runnable { if (resumed) { refreshWallet(); scheduleHourly() } }
+    private val healthy = Runnable { if (webView != null && pageReady) CrashGuard.markHealthy(this) }
 
     private fun scheduleHourly() {
         ui.removeCallbacks(hourly)
@@ -149,6 +157,7 @@ class MainActivity : ComponentActivity() {
         resumed = false
         // Gyre Lite and the organ must never play on after Home, an app switch or screen lock.
         webView?.evaluateJavascript("window.TLPHost&&TLPHost.stopInstruments()", null)
+        snapshotPageStorage()
         ui.removeCallbacks(hourly)
         tiltSource.stop() // never listen while the home screen is not in front
         webView?.onPause()
@@ -229,6 +238,9 @@ class MainActivity : ComponentActivity() {
             view.evaluateJavascript(capabilitiesScript, null)
             view.evaluateJavascript(adapterScript, null)
             pageReady = true
+            ui.removeCallbacks(healthy)
+            ui.postDelayed(healthy, CrashGuard.HEALTHY_AFTER_MS)
+            if (applyPendingPageRestore()) return // page reloads with the restored data
             importPageNotes()
             updateSensors()
             refreshWallet()
@@ -308,6 +320,45 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    // --- Page storage: kept in backups (web archive, ritual progress, drafts) ------
+
+    private fun snapshotPageStorage() {
+        if (!pageReady) return
+        webView?.evaluateJavascript(PAGE_STORAGE_JS) { result ->
+            io.execute {
+                try {
+                    val json = org.json.JSONTokener(result ?: return@execute).nextValue() as? String ?: return@execute
+                    if (json.length <= 25 * 1024 * 1024) {
+                        org.json.JSONObject(json) // validate
+                        val tmp = java.io.File(filesDir, "page-storage.json.tmp")
+                        tmp.writeText(json)
+                        tmp.renameTo(Backup.pageStorageFile(this))
+                    }
+                } catch (e: Exception) { Log.w(TAG, "page storage snapshot", e) }
+            }
+        }
+    }
+
+    /**
+     * After a restore, writes the backed-up page storage into this page's localStorage
+     * (overwriting those keys; the current values are saved first) and reloads once.
+     */
+    private fun applyPendingPageRestore(): Boolean {
+        val f = Backup.pendingPageRestore(this)
+        if (!f.isFile) return false
+        val json = try { f.readText() } catch (_: Exception) { f.delete(); return false }
+        f.delete()
+        snapshotPageStorage()
+        Backup.pageStorageFile(this).takeIf { it.isFile }?.copyTo(Backup.pageStorageBeforeRestore(this), overwrite = true)
+        val js = "(function(s){try{var d=JSON.parse(s);for(var k in d){if(typeof d[k]==='string')localStorage.setItem(k,d[k])}return true}catch(e){return false}})(" +
+            org.json.JSONObject.quote(json) + ")"
+        webView?.evaluateJavascript(js) { ok ->
+            android.widget.Toast.makeText(this, if (ok == "true") "HOME DATA RESTORED" else "HOME DATA COULDN'T BE RESTORED", android.widget.Toast.LENGTH_SHORT).show()
+            webView?.reload()
+        }
+        return true
+    }
+
     // --- Notes written in the page before native capture ------------------------
 
     private fun importPageNotes() {
@@ -376,7 +427,7 @@ class MainActivity : ComponentActivity() {
         column.addView(Ui.text(this, "TLP / FALLBACK · ${mode.label}", 10f, Ui.DIM))
         column.addView(Ui.text(this, reason, 16f).apply { setPadding(0, pad, 0, pad) })
         column.addView(Ui.button(this, "▦ APPS") { startActivity(Intent(this, AppsActivity::class.java)) })
-        column.addView(Ui.button(this, "↻ RELOAD INSTRUMENT") { showInstrument() })
+        column.addView(Ui.button(this, "↻ RELOAD INSTRUMENT") { CrashGuard.markHealthy(this); showInstrument() })
         // Switch to the other capture home in case one page is the problem.
         val other = if (mode == InterfaceMode.HOME_V04) InterfaceMode.HOME_V03 else InterfaceMode.HOME_V04
         column.addView(Ui.button(this, "↩ USE ${other.label}") {
@@ -393,6 +444,8 @@ class MainActivity : ComponentActivity() {
     companion object {
         /** Intent extra: show the central junction (used by the broadcast notification). */
         const val EXTRA_JUNCTION = "tlp.junction"
+        private const val PAGE_STORAGE_JS =
+            "(function(){try{var o={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);o[k]=localStorage.getItem(k)}return JSON.stringify(o)}catch(e){return null}})()"
         private const val TAG = "TLP/Main"
         private const val ASSET_HOST = WebViewAssetLoader.DEFAULT_DOMAIN
     }

@@ -32,6 +32,28 @@ class AppsActivity : ComponentActivity() {
         data class Action(val label: String, val highlight: Boolean = false, val run: () -> Unit) : Row
     }
 
+    private val backupIo = java.util.concurrent.Executors.newSingleThreadExecutor()
+
+    /** Restore: the system file picker, ZIP files only. */
+    private val pickBackup = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runBackupJob("RESTORING…") {
+            val r = com.longestpipe.tlp.backup.Backup.restore(this, uri)
+            "Restored\n\n${r.describe()}\n\nNothing already on the phone was replaced. Notes and recordings that were already here were skipped." +
+                if (r.pageStorage) "\n\nThe home page's own data (web archive, morning progress) is applied the next time home appears." else ""
+        }
+    }
+
+    private fun runBackupJob(working: String, job: () -> String) {
+        Toast.makeText(this, working, Toast.LENGTH_SHORT).show()
+        backupIo.execute {
+            val msg = try { job() } catch (e: Exception) { "That didn't work: ${e.message ?: e.javaClass.simpleName}" }
+            runOnUiThread {
+                if (!isDestroyed) android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_NoActionBar)
+                    .setMessage(msg).setPositiveButton("OK", null).show()
+            }
+        }
+    }
+
     private var all: List<AppEntry> = emptyList()
     private val icons = android.util.LruCache<String, android.graphics.drawable.Drawable>(300)
     private val iconLoader = java.util.concurrent.Executors.newSingleThreadExecutor()
@@ -107,6 +129,7 @@ class AppsActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        backupIo.shutdown()
         iconLoader.shutdownNow()
         super.onDestroy()
     }
@@ -150,6 +173,16 @@ class AppsActivity : ComponentActivity() {
                 roleRow(com.longestpipe.tlp.apps.AppRole.BROADCAST, "BROADCAST APP")
                 roleRow(com.longestpipe.tlp.apps.AppRole.MUSIC, "MUSIC PLAYER")
                 roleRow(com.longestpipe.tlp.apps.AppRole.ASSISTANT, "ASSISTANT APP")
+
+                // Backup: survives uninstalling (needed until updates install over the top).
+                add(Row.Header("BACKUP"))
+                add(Row.Action("BACK UP TO DOWNLOADS (NOTES, RECORDINGS, SESSIONS, HOME DATA)") {
+                    runBackupJob("BACKING UP…") {
+                        val (where, r) = com.longestpipe.tlp.backup.Backup.export(ctx)
+                        "Backed up to\n$where\n\n${r.describe()}\n\nThis file stays if the app is uninstalled. Copy it to your PC to be extra safe."
+                    }
+                })
+                add(Row.Action("RESTORE FROM A BACKUP…") { pickBackup.launch(arrayOf("application/zip", "application/octet-stream")) })
             }
 
             add(Row.Header("INSTALLED"))
