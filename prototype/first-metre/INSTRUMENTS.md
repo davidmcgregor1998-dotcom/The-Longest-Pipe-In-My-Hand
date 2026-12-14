@@ -11,3 +11,10 @@ Integration: include instruments.js and instruments.css with both HTML files; re
 
 ## Portrait keyboard revision
 The organ is now a tall, narrow inline section (600 × 1060 viewBox). C4 is at the bottom, C5 at the top, with accidentals projecting from the left and bass/snare on the right of the integrated housing. At 349 CSS px width, each natural key occupies roughly 49 px of vertical space before small gaps/borders. All 13 note mappings and existing audio handlers are preserved; HTML script syntax and note count checked, actual render/touch ergonomics still unverified.
+
+## Visual consolidation — organ and Gyre
+Both variants now use refined shell profiles, pale moulded plastic, recessed brushed-metal surrounds, small rubber collars and cable mounts. Organ keys have separate bevelled visual surfaces over unchanged touch rectangles; smoke-coloured sharps, irregular rose/cyan percussion pads and their own recessed mounts, physical depression rather than selection glow. Preserve C4 bottom / C5 top and all existing audio handlers.
+
+Gyre is a quieter sibling, with an ultrasound-inspired black diagnostic face, monochrome actual analyser trace, faint measurement ticks and tiny GYRE / III and LIVE/OFF edge text. The screen and one switch are the only functional elements. No additional controls, fake telemetry or ambient sounds. A single subdued translucent insert and hardware details support the casing. Switch appearance follows actual aria-pressed; touch area unchanged. Synth engine and routing retained.
+
+This is implemented editable SVG/CSS/canvas artwork, not final photographed materials. JS syntax and 13-note markup checks passed; mock scope draw tested for off/live states. Real visual rendering and device sound/touch/tilt remain unverified. Consolidate with native build when ready; no need for David to test until available.
