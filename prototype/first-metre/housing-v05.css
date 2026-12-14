@@ -7,6 +7,6 @@
 .tlp-v05 .tlp-part[data-action]:not(.tlp-wallet) .tlp-pixel{width:clamp(14px,4.7vw,20px);height:clamp(14px,4.7vw,20px);filter:none}
 .tlp-v05 .tlp-part[data-action]:not(.tlp-wallet):active svg{transform:translateY(1px);opacity:.72}
 .tlp-v05 .tlp-wallet{padding:0;border:0;background:none;box-shadow:none;overflow:hidden}
-.tlp-v05 .tlp-wallet>img,.tlp-v05 .tlp-wallet>.daily-wallet-text{position:absolute;left:7%;top:23%;width:86%;height:70%;border:0;object-fit:contain;background:#edeae3a0;box-shadow:none}
+.tlp-v05 .tlp-wallet>img,.tlp-v05 .tlp-wallet>.daily-wallet-text{position:absolute;left:7%;top:23%;width:86%;height:70%;border:0;object-fit:cover;background:transparent;box-shadow:none;opacity:.92}
 .tlp-v05 .tlp-wallet-tab{display:none}
 .photo-joint{height:65px}.photo-joint:before{inset:0;width:100%;height:100%;background:url('assets/housing-v05-connector.webp') center/100% 100% no-repeat;border:0}.photo-joint:after{display:none}
