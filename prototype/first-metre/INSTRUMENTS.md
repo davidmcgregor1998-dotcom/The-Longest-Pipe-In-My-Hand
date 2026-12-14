@@ -8,3 +8,6 @@ Both home-v03.html and home-v04.html now contain two inline, transparent-backgro
 - JS syntax, pitch math and 15 isolated mock DOM/WebAudio/markup checks passed (three oscillator start, orientation changes, independent key release, cancellation, drum source construction, hidden-page and chamber guards, scroll-away and hook/markup checks). Not an actual browser audio/render or device test.
 
 Integration: include instruments.js and instruments.css with both HTML files; retain existing routing, bridge and housing choices. Test on Jelly Star: appearance and continuous connection, accidental scroll/touch behavior, real sound, multi-touch keyboard, first-tap playback, sensor direction/range, pause/lock/Home, and ensure notes/camera remain accessible. No Android-specific permissions are needed for the synthesizer. Do not claim device verification yet.
+
+## Portrait keyboard revision
+The organ is now a tall, narrow inline section (600 × 1060 viewBox). C4 is at the bottom, C5 at the top, with accidentals projecting from the left and bass/snare on the right of the integrated housing. At 349 CSS px width, each natural key occupies roughly 49 px of vertical space before small gaps/borders. All 13 note mappings and existing audio handlers are preserved; HTML script syntax and note count checked, actual render/touch ergonomics still unverified.
