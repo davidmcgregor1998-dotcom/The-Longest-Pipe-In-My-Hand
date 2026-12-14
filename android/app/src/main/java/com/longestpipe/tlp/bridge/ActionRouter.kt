@@ -7,15 +7,20 @@ import android.widget.Toast
 import com.longestpipe.tlp.AppsActivity
 import com.longestpipe.tlp.apps.AppCatalog
 import com.longestpipe.tlp.apps.Essential
+import com.longestpipe.tlp.apps.AppChoice
+import com.longestpipe.tlp.apps.AppRole
+import com.longestpipe.tlp.broadcast.BroadcastActivity
 import com.longestpipe.tlp.capture.CaptureActivity
+import com.longestpipe.tlp.inspiration.InspirationActivity
 
 /**
  * Turns validated bridge actions into native behaviour.
  *
  * Live: openApp (list and launch), openEssential (camera/messages/calls),
- * capture (append-only notes, voice recording).
- * Mock: openArchive, assistant, broadcast — acknowledged on screen,
- * nothing connected, nothing blocked.
+ * capture (append-only notes, voice recording), inspiration (daily item),
+ * broadcast (terminal with explicit start; nothing blocked),
+ * openMusic (chosen player / saved recordings), assistant (chosen app handoff).
+ * Mock: openArchive — acknowledged on screen, nothing connected.
  */
 class ActionRouter(private val activity: Activity) {
 
@@ -43,8 +48,13 @@ class ActionRouter(private val activity: Activity) {
                 if (essential == null || !essential.open(activity)) note("UNAVAILABLE")
             }
             BridgeAction.OpenArchive -> mock("ARCHIVE")
-            BridgeAction.Assistant -> mock("ASSISTANT")
-            is BridgeAction.Broadcast -> mock("BROADCAST ${action.minutes} MIN — NOTHING BLOCKED")
+            // Hands off to the chosen assistant app. Nothing is sent to it; no account access is claimed.
+            BridgeAction.Assistant -> AppChoice.launch(activity, AppRole.ASSISTANT)
+            is BridgeAction.Broadcast -> activity.startActivity(BroadcastActivity.intent(activity, action.minutes))
+            is BridgeAction.OpenMusic ->
+                if (action.target == "player") AppChoice.launch(activity, AppRole.MUSIC)
+                else activity.startActivity(CaptureActivity.intent(activity, CaptureActivity.MODE_RECORDINGS))
+            BridgeAction.OpenInspiration -> activity.startActivity(Intent(activity, InspirationActivity::class.java))
         }
     }
 

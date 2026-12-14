@@ -88,6 +88,20 @@ class BridgeProtocolTest {
         rejected("""{"version":1,"type":"openEssential","payload":{"target":["camera"]}}""")
     }
 
+    @Test fun openMusicClosedTargets() {
+        assertEquals(BridgeAction.OpenMusic("player"), accepted("""{"version":1,"type":"openMusic","payload":{"target":"player"}}"""))
+        assertEquals(BridgeAction.OpenMusic("recordings"), accepted("""{"version":1,"type":"openMusic","payload":{"target":"recordings"}}"""))
+        rejected("""{"version":1,"type":"openMusic","payload":{"target":"spotify"}}""")
+        rejected("""{"version":1,"type":"openMusic","payload":{"target":"com.spotify.music"}}""")
+        rejected("""{"version":1,"type":"openMusic","payload":{}}""")
+    }
+
+    @Test fun inspirationTakesNoPayload() {
+        assertEquals(BridgeAction.OpenInspiration, accepted("""{"version":1,"type":"inspiration","payload":{}}"""))
+        assertEquals(BridgeAction.OpenInspiration, accepted("""{"version":1,"type":"inspiration"}"""))
+        rejected("""{"version":1,"type":"inspiration","payload":{"path":"/sdcard/DCIM"}}""")
+    }
+
     @Test fun envelopeValidation() {
         rejected(null)
         rejected("")

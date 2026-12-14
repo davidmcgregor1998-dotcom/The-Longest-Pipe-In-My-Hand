@@ -29,6 +29,7 @@ class AppsActivity : ComponentActivity() {
         data class Ess(val essential: Essential) : Row
         data class App(val entry: AppEntry) : Row
         data class Mode(val mode: InterfaceMode, val selected: Boolean) : Row
+        data class Action(val label: String, val highlight: Boolean = false, val run: () -> Unit) : Row
     }
 
     private var all: List<AppEntry> = emptyList()
@@ -120,7 +121,27 @@ class AppsActivity : ComponentActivity() {
                 add(Row.Header("HOME SCREEN INTERFACE"))
                 val current = InterfaceMode.get(this@AppsActivity)
                 InterfaceMode.entries.forEach { add(Row.Mode(it, it == current)) }
+
+                add(Row.Header("DAILY INSPIRATION · BROADCAST · MUSIC · ASSISTANT"))
+                val ctx = this@AppsActivity
+                add(Row.Action(if (com.longestpipe.tlp.inspiration.Inspiration.folder(ctx) == null) "CHOOSE INSPIRATION FOLDER" else "INSPIRATION · TODAY / CHANGE FOLDER") {
+                    startActivity(android.content.Intent(ctx, com.longestpipe.tlp.inspiration.InspirationActivity::class.java))
+                })
+                add(Row.Action("BROADCAST TERMINAL" + (com.longestpipe.tlp.broadcast.BroadcastSession.minutesLeft(ctx)?.let { " · $it MIN LEFT" } ?: ""),
+                    highlight = com.longestpipe.tlp.broadcast.BroadcastSession.active(ctx)) {
+                    startActivity(com.longestpipe.tlp.broadcast.BroadcastActivity.intent(ctx, null))
+                })
+                fun roleRow(role: com.longestpipe.tlp.apps.AppRole, name: String) {
+                    val l = com.longestpipe.tlp.apps.AppChoice.label(ctx, role)
+                    add(Row.Action(if (l == null) "CHOOSE $name" else "$name · $l · CHANGE") {
+                        com.longestpipe.tlp.apps.AppChoice.choose(ctx, role) { refresh() }
+                    })
+                }
+                roleRow(com.longestpipe.tlp.apps.AppRole.BROADCAST, "BROADCAST APP")
+                roleRow(com.longestpipe.tlp.apps.AppRole.MUSIC, "MUSIC PLAYER")
+                roleRow(com.longestpipe.tlp.apps.AppRole.ASSISTANT, "ASSISTANT APP")
             }
+
             add(Row.Header("INSTALLED"))
             apps.forEach { add(Row.App(it)) }
         }
@@ -133,6 +154,7 @@ class AppsActivity : ComponentActivity() {
             is Row.Header -> return
             is Row.Ess -> row.essential.open(this)
             is Row.App -> AppCatalog.launch(this, row.entry)
+            is Row.Action -> { row.run(); true }
             is Row.Mode -> {
                 if (!row.selected) {
                     InterfaceMode.set(this, row.mode)
@@ -173,6 +195,7 @@ class AppsActivity : ComponentActivity() {
                 is Row.Ess -> row.essential.label
                 is Row.App -> row.entry.label
                 is Row.Mode -> (if (row.selected) "● " else "○ ") + row.mode.label
+                is Row.Action -> row.label
             }
             if (row !is Row.Header) {
                 // Real installed icon for apps; other rows line their text up with app labels.
@@ -183,7 +206,8 @@ class AppsActivity : ComponentActivity() {
                 tv.compoundDrawablePadding = gap
                 val inset = Ui.dp(ctx, 4f)
                 tv.setPaddingRelative(if (icon != null) inset else inset + size + gap, 0, inset, 0)
-                tv.setTextColor(if (row is Row.Mode && row.selected) Ui.HIGHLIGHT else Ui.TEXT)
+                val lit = (row is Row.Mode && row.selected) || (row is Row.Action && row.highlight)
+                tv.setTextColor(if (lit) Ui.HIGHLIGHT else Ui.TEXT)
             }
             return tv
         }

@@ -59,7 +59,11 @@ class CaptureActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        mode = if (intent.getStringExtra(EXTRA_MODE) == MODE_VOICE) MODE_VOICE else MODE_NOTE
+        mode = when (intent.getStringExtra(EXTRA_MODE)) {
+            MODE_VOICE -> MODE_VOICE
+            MODE_RECORDINGS -> MODE_RECORDINGS
+            else -> MODE_NOTE
+        }
         val pad = Ui.dp(this, 12f)
         column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -68,7 +72,11 @@ class CaptureActivity : ComponentActivity() {
         }
         column.addView(Ui.button(this, "← RETURN") { finish() })
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        if (mode == MODE_VOICE) buildVoice() else buildNote()
+        when (mode) {
+            MODE_VOICE -> buildVoice(autoStart = true)
+            MODE_RECORDINGS -> buildVoice(autoStart = false) // listening only; never starts recording by itself
+            else -> buildNote()
+        }
         column.addView(list)
         setContentView(ScrollView(this).apply { setBackgroundColor(Ui.BLACK); addView(column) })
     }
@@ -135,13 +143,18 @@ class CaptureActivity : ComponentActivity() {
 
     // --- Voice -----------------------------------------------------------------
 
-    private fun buildVoice() {
-        column.addView(Ui.text(this, "VOICE", 22f).apply { setPadding(0, Ui.dp(context, 8f), 0, Ui.dp(context, 8f)) })
+    private fun buildVoice(autoStart: Boolean) {
+        column.addView(Ui.text(this, if (autoStart) "VOICE" else "RECORDINGS", 22f).apply { setPadding(0, Ui.dp(context, 8f), 0, Ui.dp(context, 8f)) })
         status = Ui.text(this, "", 30f).apply { setPadding(0, Ui.dp(context, 12f), 0, Ui.dp(context, 12f)) }
         column.addView(status)
         mainButton = Ui.button(this, "") { toggleRecording() }.apply { textSize = 20f }
         column.addView(mainButton)
         refreshRecordings()
+        if (!autoStart) {
+            showIdle("TAP A RECORDING TO PLAY")
+            mainButton?.text = "● NEW RECORDING"
+            return
+        }
         if (hasMic()) startRecording() else askMic()
     }
 
@@ -301,10 +314,14 @@ class CaptureActivity : ComponentActivity() {
         const val EXTRA_MODE = "mode"
         const val MODE_NOTE = "note"
         const val MODE_VOICE = "voice"
+        const val MODE_RECORDINGS = "recordings"
         private const val REQ_MIC = 11
         private val REC_RED = Color.parseColor("#FF5A4E")
 
         fun intent(context: Context, mode: String?): Intent =
-            Intent(context, CaptureActivity::class.java).putExtra(EXTRA_MODE, if (mode == MODE_VOICE) MODE_VOICE else MODE_NOTE)
+            Intent(context, CaptureActivity::class.java).putExtra(
+                EXTRA_MODE,
+                when (mode) { MODE_VOICE -> MODE_VOICE; MODE_RECORDINGS -> MODE_RECORDINGS; else -> MODE_NOTE },
+            )
     }
 }
