@@ -118,7 +118,7 @@ class RecordingsActivity : ComponentActivity() {
         expanded = expand?.takeIf { e -> files.any { it.name == e.name } }?.let { e -> files.first { it.name == e.name } }
         renderList()
         renderDeleted()
-        val missing = files.filter { it.name !in durations }
+        val missing = files.filter { !durations.containsKey(it.name) }
         if (missing.isNotEmpty()) io.execute {
             missing.forEach { f -> durations[f.name] = AudioTools.durationMs(f) }
             runOnUiThread { if (!isDestroyed) files.forEach { f -> metaViews[f.name]?.text = meta(f) } }
@@ -275,7 +275,7 @@ class RecordingsActivity : ComponentActivity() {
                 setDataSource(f.absolutePath)
                 prepare()
                 setOnCompletionListener { wave?.progress = 1f; updatePlayButton(); updateTime(f) }
-            }.also { player = it; playerFile = f; if (f.name !in durations) durations[f.name] = it.duration.toLong() }
+            }.also { player = it; playerFile = f; if (!durations.containsKey(f.name)) durations[f.name] = it.duration.toLong() }
         } catch (e: Exception) {
             Log.w(TAG, "player", e); Toast.makeText(this, "COULDN'T OPEN THIS RECORDING", Toast.LENGTH_SHORT).show(); null
         }
