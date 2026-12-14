@@ -1,0 +1,4 @@
+/* Quiet ornamental stretch. The illustration is decorative, with no hit targets. */
+.ornament-raster[hidden],.ornament-legacy[hidden]{display:none!important}
+.ornament-raster{position:relative;width:100%;aspect-ratio:795/1872;pointer-events:none}
+.ornament-raster img{display:block;width:100%;height:100%;object-fit:fill;pointer-events:none}

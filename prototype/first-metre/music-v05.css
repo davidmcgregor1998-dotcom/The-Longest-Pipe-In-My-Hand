@@ -1,0 +1,9 @@
+/* Photo-score module, independent of the accepted home skin. */
+.music-raster-set[hidden],.music-legacy-set[hidden]{display:none!important}
+.music-score-raster{position:relative;aspect-ratio:795/1672;width:100%}
+.music-score-raster>img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.music-score-raster button{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:18%;height:8.6%;min-width:44px;min-height:44px;border:0;background:none;padding:0;touch-action:manipulation}
+.music-score-raster button:active svg{transform:translateY(1px);opacity:.65}
+.music-score-raster svg{width:23px;height:23px;pointer-events:none}
+.music-inlet,.music-outlet{display:block;width:100%;height:auto;pointer-events:none}
+.music-inlet{aspect-ratio:795/148}.music-outlet{aspect-ratio:795/220}

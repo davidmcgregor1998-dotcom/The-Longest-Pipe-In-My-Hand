@@ -102,60 +102,72 @@ function release(id){
  setParam(v.env.gain,.0001,t,.045);stopNode(v.a,t+.28);stopNode(v.b,t+.28);
  if(![...voices.values()].some(x=>x.el===v.el))v.el.classList.remove('playing')
 }
-/* Each pointer owns its own voice. Capture at keyboard level, hit-test actual
-   coordinates rather than the captured event target (including black-key overlap). */
-function keyAt(x,y){
- const hit=document.elementFromPoint(x,y),key=hit?.closest?.('[data-midi]');
- return key&&roots.keyboard.contains(key)?key:null;
+/* Continuous pitch glide: each finger keeps its oscillator pair and envelope
+   until lift/cancel. Key centres define the vertical pitch contour. */
+function pitchAt(y,anchors){
+ if(y<=anchors[0].y)return anchors[0].midi;
+ for(let i=1;i<anchors.length;i++){
+  const a=anchors[i-1],b=anchors[i];
+  if(y<=b.y)return a.midi+(b.midi-a.midi)*(y-a.y)/Math.max(.001,b.y-a.y);
+ }
+ return anchors[anchors.length-1].midi;
 }
-function selectKey(id,contact,key){
- if(contact.el===key)return;
- release(id);
- contact.el=key;
- if(key&&contact.ready&&ctx&&audible('organ'))tone(id,Number(key.dataset.midi),key);
+function keyAnchors(){
+ return [...roots.keyboard.querySelectorAll('[data-midi]')].map(el=>{
+  const r=el.getBoundingClientRect();return {el,midi:Number(el.dataset.midi),y:r.top+r.height/2};
+ }).sort((a,b)=>a.y-b.y);
+}
+function slidePitch(contact,y){
+ // Start at the exact tapped note, then smoothly converge to the actual
+ // key-centre pitch contour over roughly one natural-key height.
+ const distance=Math.abs(y-contact.startY);
+ const correction=contact.offset*Math.max(0,1-distance/contact.blend);
+ return clamp(pitchAt(y,contact.anchors)+correction,60,72);
+}
+function glideVoice(id,contact){
+ const v=voices.get(id);if(!v||!ctx)return;
+ const f=hz(contact.midi),t=ctx.currentTime;
+ setParam(v.a.frequency,f,t,.009);setParam(v.b.frequency,f*2,t,.009);
+ const el=contact.el;if(v.el!==el){
+  const old=v.el;v.el=el;el.classList.add('playing');
+  if(![...voices.values()].some(other=>other.el===old))old.classList.remove('playing');
+ }
 }
 function beginKey(e,el){
  if(e.pointerType==='mouse'&&e.button!==0)return;
  if(!prepare('organ'))return;
- e.preventDefault();
- const id=e.pointerId;
+ e.preventDefault();const id=e.pointerId;
  if(held.has(id))return;
- const contact={el,ready:false,x:e.clientX,y:e.clientY,visited:false};
+ const anchors=keyAnchors(),midi=Number(el.dataset.midi),startY=e.clientY;
+ const rect=roots.keyboard.getBoundingClientRect();
+ const contact={el,midi,ready:false,anchors,startY,offset:midi-pitchAt(startY,anchors),blend:Math.max(1,rect.height/8),visited:false};
  held.set(id,contact);
  try{roots.keyboard.setPointerCapture(id)}catch{}
  const token=epoch;
  audio('organ').then(ok=>{
   if(!ok||token!==epoch||held.get(id)!==contact)return;
   contact.ready=true;
-  if(contact.el&&!voices.has(id))tone(id,Number(contact.el.dataset.midi),contact.el);
+  if(!voices.has(id))tone(id,contact.midi,contact.el);
  });
 }
 function moveKey(e){
  const id=e.pointerId,contact=held.get(id);if(!contact)return;
  e.preventDefault();
- // Hit test intermediate points so normal fast slides do not skip intervening keys.
- const events=e.getCoalescedEvents?.()||[];
- const points=events.length?events:[e];
- for(const p of points){
-  const dx=p.clientX-contact.x,dy=p.clientY-contact.y;
-  const steps=Math.min(128,Math.max(1,Math.ceil(Math.hypot(dx,dy)/6)));
-  const x0=contact.x,y0=contact.y;
-  for(let j=1;j<=steps;j++){
-   const key=keyAt(x0+dx*j/steps,y0+dy*j/steps);
-   if(key!==contact.el){contact.visited=true;selectKey(id,contact,key)}
-  }
-  contact.x=p.clientX;contact.y=p.clientY;
- }
+ if(!Number.isFinite(e.clientY))return;
+ // Retain the voice even when the finger briefly moves outside the keybed.
+ // The pitch is bounded to the octave; no new attack until the next touch.
+ contact.visited=contact.visited||Math.abs(e.clientY-contact.startY)>2;
+ contact.midi=slidePitch(contact,e.clientY);
+ contact.el=contact.anchors.reduce((best,a)=>Math.abs(a.midi-contact.midi)<Math.abs(best.midi-contact.midi)?a:best).el;
+ glideVoice(id,contact);
 }
 function finishKey(e,cancel=false){
  const id=e.pointerId,contact=held.get(id);if(!contact)return;
  held.delete(id);
  if(voices.has(id)){release(id);return}
- // Preserve a quick first tap while WebAudio is starting, but never retrigger
- // a completed slide, cancelled finger, or a gesture ended outside the keys.
- if(!cancel&&!contact.ready&&!contact.visited&&contact.el){
-  const token=epoch,el=contact.el;
-  audio('organ').then(ok=>{if(ok&&token===epoch)tone(Symbol(),Number(el.dataset.midi),el,true)});
+ if(!cancel&&!contact.ready&&!contact.visited){
+  const token=epoch,el=contact.el,midi=contact.midi;
+  audio('organ').then(ok=>{if(ok&&token===epoch)tone(Symbol(),midi,el,true)});
  }
 }
 async function drum(kind,el){
