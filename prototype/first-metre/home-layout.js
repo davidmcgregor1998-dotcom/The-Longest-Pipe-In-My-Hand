@@ -39,7 +39,7 @@ if(actions[p.kind]){e=document.createElement('button');e.type='button';e.setAttr
 else e=document.createElement('div');
 e.dataset.part=p.id;e.className='tlp-part tlp-'+p.kind;
 Object.assign(e.style,{left:p.x+'%',top:p.y+'%',width:p.w+'%',height:p.h+'%'});
-if(p.kind==='body'||p.kind==='image'){let im=document.createElement('img');im.src=p.kind==='body'?base+'home.webp':p.src;im.alt='';im.draggable=false;e.append(im)}
+if(p.kind==='body'||p.kind==='image'){let im=document.createElement('img');im.src=p.kind==='body'?base+(options.bodyAsset||'home.webp'):p.src;im.alt='';im.draggable=false;e.append(im)}
 else if(p.kind==='clock'){e.setAttribute('aria-label','Current time');let s=svgEl('svg',{viewBox:'0 0 32 166',preserveAspectRatio:'none',role:'img'});s.append(svgEl('g',{class:'tlp-digits',fill:'#e2e4d1'}));e.append(s)}
 else if(p.kind==='wallet'){let im=document.createElement('img');im.src=base+'view0.webp';im.alt='Sample inspiration image';e.append(im);let tab=document.createElement('span');tab.className='tlp-wallet-tab';e.append(tab)}
 else if(p.kind==='rainbow'){let s=svgEl('svg',{viewBox:'0 0 60 35','aria-hidden':'true'});['#ed555c','#ed9b3c','#e9d64b','#66b876','#4c92d8','#a967b8'].forEach((c,i)=>s.append(svgEl('path',{d:'M'+(6+i*3)+' 30V'+(5+i*3)+'H'+(54-i*3)+'V30',stroke:c,'stroke-width':3,fill:'none'})));e.append(s)}
