@@ -31,6 +31,18 @@ android {
         assets.srcDirs("src/main/assets", prototypeDir)
     }
 
+    // CI restores a fixed test key here (from a repo secret, never committed) so new
+    // builds install over old ones. Without it, the standard throwaway debug key is used.
+    val testKeystore = file("tlp-debug.keystore")
+    if (testKeystore.isFile) {
+        signingConfigs.getByName("debug") {
+            storeFile = testKeystore
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false

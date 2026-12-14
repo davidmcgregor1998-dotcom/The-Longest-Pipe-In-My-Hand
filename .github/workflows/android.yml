@@ -13,6 +13,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # to publish the test build on the Releases page
     defaults:
       run:
         working-directory: android
@@ -26,6 +28,14 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # Optional fixed test-signing key, so each new build installs over the last one.
+      # Without the secret, Gradle falls back to a throwaway debug key.
+      - name: Restore test signing key
+        env:
+          KS: ${{ secrets.TLP_DEBUG_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS" ]; then echo "$KS" | base64 -d > app/tlp-debug.keystore; echo "Using fixed test key"; else echo "No fixed test key; updates will need an uninstall"; fi
+
       - name: Build, unit test, lint
         run: ./gradlew --no-daemon assembleDebug testDebugUnitTest lintDebug
 
@@ -35,6 +45,26 @@ jobs:
           name: tlp-debug-apk
           path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+      # One fixed link that always serves the newest build:
+      # https://github.com/<owner>/<repo>/releases/download/latest-test-build/the-longest-pipe.apk
+      - name: Publish latest test build to Releases
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          TAG=latest-test-build
+          APK="$RUNNER_TEMP/the-longest-pipe.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$APK"
+          NOTES="Test build of The Longest Pipe for the Jelly Star. Not for general use.
+          Branch: ${GITHUB_REF_NAME} · Commit: ${GITHUB_SHA::7} · $(date -u '+%Y-%m-%d %H:%M UTC')
+          Direct download: https://github.com/${GH_REPO}/releases/download/${TAG}/the-longest-pipe.apk"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --prerelease --target "$GITHUB_SHA" --title "Latest test build" --notes "$NOTES"
+          fi
+          gh release upload "$TAG" "$APK" --clobber
+          gh release edit "$TAG" --notes "$NOTES"
 
       - name: Upload reports
         if: always()
