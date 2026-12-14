@@ -28,3 +28,26 @@
 #organ-section .drum-pad{left:65%;width:19%;height:11%}
 #organ-section .drum-pad[data-drum=kick]{top:44%}
 #organ-section .drum-pad[data-drum=snare]{top:58%}
+
+/* Material consolidation: actual touch areas remain unchanged; surfaces are separate. */
+#organ-section .organ-keys{background:#293338;border:1px solid #657176;box-shadow:inset 0 0 5px #141b1d;gap:0;padding:1px}
+#organ-section .organ-key,#organ-section .organ-key.black{background:none;border:0;box-shadow:none;overflow:visible}
+#organ-section .organ-key::before,#organ-section .organ-key.black::before{content:"";position:absolute;inset:1px 2px 1px 1px;pointer-events:none;border:1px solid #a3a7a4;border-radius:2px 8px 6px 2px;background:linear-gradient(90deg,#bdc5c2 0%,#e2e6df 6%,#f9faf3 14%,#f4f4eb 82%,#c4ccc7 94%,#a4afac 100%);box-shadow:inset 0 1px #fff,inset -3px 0 2px #8f9b9755,1px 1px 2px #12171988}
+#organ-section .organ-key:nth-child(3n)::before{border-radius:2px 5px 9px 2px}
+#organ-section .organ-key.black::before{inset:2px 1px 2px 0;border-radius:1px 8px 5px 1px;border-color:#313b3c;background:linear-gradient(90deg,#11191b,#354346 11%,#3c4b4c 67%,#566565 86%,#242c2d);box-shadow:inset 0 1px #b1c4c343,inset -3px 0 #192224,2px 2px 3px #10191bbb}
+#organ-section .organ-key.playing,#organ-section .organ-key:active,#organ-section .organ-key.black.playing,#organ-section .organ-key.black:active{background:none;box-shadow:none}
+#organ-section .organ-key.playing::before,#organ-section .organ-key:active::before{transform:translateX(-1px);filter:brightness(.9);box-shadow:inset 2px 0 3px #586b6a77}
+#organ-section .organ-key.black.playing::before,#organ-section .organ-key.black:active::before{background:linear-gradient(90deg,#283d40,#638483,#293e43);transform:translateX(-1px)}
+#organ-section .drum-pad{background:none;border:0;box-shadow:none;isolation:isolate;color:#344346;font-size:9px;letter-spacing:1.1px;font-weight:600}
+#organ-section .drum-pad::before{content:"";position:absolute;inset:4px 2px;z-index:-1;border:1px solid #807780;box-shadow:inset 0 2px 2px #fff7,inset 0 -4px 4px #293b3c40,1px 2px 3px #17232680}
+#organ-section .drum-pad[data-drum=kick]::before{border-radius:34% 25% 29% 35%;background:radial-gradient(ellipse at 37% 23%,#f3d3d9,#d0a2b1 57%,#ac8197 88%)}
+#organ-section .drum-pad[data-drum=snare]::before{border-radius:7px 15px 6px 13px;background:linear-gradient(132deg,#e1f2ef,#bad9df 57%,#7aabb6)}
+#organ-section .drum-pad.playing,#organ-section .drum-pad:active{transform:none;filter:none}
+#organ-section .drum-pad.playing::before,#organ-section .drum-pad:active::before{transform:translateY(1px);filter:brightness(.87);box-shadow:inset 0 2px 4px #33454c66}
+#gyre-section .gyre-scope{border:1px solid #1b2528;border-radius:3px;background:#101415;box-shadow:0 0 0 1px #869290,inset 0 2px 6px #000}
+#gyre-section .gyre-switch{border:0;background:none;box-shadow:none;isolation:isolate;color:#414f51;font-size:9px;letter-spacing:1.5px;font-weight:600}
+#gyre-section .gyre-switch::before{content:"";position:absolute;inset:9% 5%;z-index:-1;border:1px solid #718181;border-radius:13% 31% 23% 18%;background:linear-gradient(150deg,#fffef4,#e1e5d9 37%,#b3beb8 76%,#859591);box-shadow:inset 0 2px 2px #fff,inset 0 -4px 3px #64736d55,1px 3px 3px #222f3166}
+#gyre-section .gyre-switch[aria-pressed=true]{background:none;box-shadow:none;color:#244644}
+#gyre-section .gyre-switch[aria-pressed=true]::before{background:linear-gradient(150deg,#f2f9e9,#d2e4d6 37%,#afcdc0 76%,#749891);box-shadow:inset 0 2px 4px #38544d55}
+#gyre-section .gyre-switch:active{transform:none}
+#gyre-section .gyre-switch:active::before{transform:translateY(1px);filter:brightness(.93)}
