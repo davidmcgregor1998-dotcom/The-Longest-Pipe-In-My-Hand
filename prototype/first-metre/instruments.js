@@ -102,15 +102,61 @@ function release(id){
  setParam(v.env.gain,.0001,t,.045);stopNode(v.a,t+.28);stopNode(v.b,t+.28);
  if(![...voices.values()].some(x=>x.el===v.el))v.el.classList.remove('playing')
 }
-function beginKey(e,el,midi){
- if(e.button!==0&&e.pointerType==='mouse')return;
- if(!prepare('organ'))return;e.preventDefault();const id=e.pointerId,token={el,midi};held.set(id,token);try{el.setPointerCapture(id)}catch{}
- audio('organ').then(ok=>{if(ok&&held.get(id)===token&&!voices.has(id))tone(id,midi,el)})
+/* Each pointer owns its own voice. Capture at keyboard level, hit-test actual
+   coordinates rather than the captured event target (including black-key overlap). */
+function keyAt(x,y){
+ const hit=document.elementFromPoint(x,y),key=hit?.closest?.('[data-midi]');
+ return key&&roots.keyboard.contains(key)?key:null;
 }
-function finishKey(e,el,cancel=false){
- const id=e.pointerId,pending=held.get(id);held.delete(id);
+function selectKey(id,contact,key){
+ if(contact.el===key)return;
+ release(id);
+ contact.el=key;
+ if(key&&contact.ready&&ctx&&audible('organ'))tone(id,Number(key.dataset.midi),key);
+}
+function beginKey(e,el){
+ if(e.pointerType==='mouse'&&e.button!==0)return;
+ if(!prepare('organ'))return;
+ e.preventDefault();
+ const id=e.pointerId;
+ if(held.has(id))return;
+ const contact={el,ready:false,x:e.clientX,y:e.clientY,visited:false};
+ held.set(id,contact);
+ try{roots.keyboard.setPointerCapture(id)}catch{}
+ const token=epoch;
+ audio('organ').then(ok=>{
+  if(!ok||token!==epoch||held.get(id)!==contact)return;
+  contact.ready=true;
+  if(contact.el&&!voices.has(id))tone(id,Number(contact.el.dataset.midi),contact.el);
+ });
+}
+function moveKey(e){
+ const id=e.pointerId,contact=held.get(id);if(!contact)return;
+ e.preventDefault();
+ // Hit test intermediate points so normal fast slides do not skip intervening keys.
+ const events=e.getCoalescedEvents?.()||[];
+ const points=events.length?events:[e];
+ for(const p of points){
+  const dx=p.clientX-contact.x,dy=p.clientY-contact.y;
+  const steps=Math.min(128,Math.max(1,Math.ceil(Math.hypot(dx,dy)/6)));
+  const x0=contact.x,y0=contact.y;
+  for(let j=1;j<=steps;j++){
+   const key=keyAt(x0+dx*j/steps,y0+dy*j/steps);
+   if(key!==contact.el){contact.visited=true;selectKey(id,contact,key)}
+  }
+  contact.x=p.clientX;contact.y=p.clientY;
+ }
+}
+function finishKey(e,cancel=false){
+ const id=e.pointerId,contact=held.get(id);if(!contact)return;
+ held.delete(id);
  if(voices.has(id)){release(id);return}
- if(!cancel&&pending){const token=epoch;audio('organ').then(ok=>{if(ok&&token===epoch)tone(Symbol(),pending.midi,el,true)})}
+ // Preserve a quick first tap while WebAudio is starting, but never retrigger
+ // a completed slide, cancelled finger, or a gesture ended outside the keys.
+ if(!cancel&&!contact.ready&&!contact.visited&&contact.el){
+  const token=epoch,el=contact.el;
+  audio('organ').then(ok=>{if(ok&&token===epoch)tone(Symbol(),Number(el.dataset.midi),el,true)});
+ }
 }
 async function drum(kind,el){
  if(!prepare('organ')||!await audio('organ'))return;
@@ -131,12 +177,21 @@ function init(roomOpen){
  roots.toggle.onclick=toggleGyre;draw(false);
  for(const el of roots.keyboard.querySelectorAll('[data-midi]')){
   const midi=Number(el.dataset.midi);
-  el.addEventListener('pointerdown',e=>beginKey(e,el,midi));
-  el.addEventListener('pointerup',e=>finishKey(e,el));
-  for(const name of ['pointercancel','lostpointercapture'])el.addEventListener(name,e=>finishKey(e,el,true));
-  el.addEventListener('click',e=>{if(e.detail===0&&prepare('organ'))audio('organ').then(ok=>{if(ok)tone(Symbol(),midi,el,true)})});
+  el.addEventListener('pointerdown',e=>beginKey(e,el));
+  el.addEventListener('click',e=>{if(e.detail===0&&!e.pointerType&&prepare('organ'))audio('organ').then(ok=>{if(ok)tone(Symbol(),midi,el,true)})});
  }
- organSection.querySelectorAll('[data-drum]').forEach(el=>el.onclick=()=>drum(el.dataset.drum,el));
+ roots.keyboard.addEventListener('pointermove',moveKey);
+ roots.keyboard.addEventListener('pointerup',e=>finishKey(e));
+ for(const name of ['pointercancel','lostpointercapture'])roots.keyboard.addEventListener(name,e=>finishKey(e,true));
+ organSection.querySelectorAll('[data-drum]').forEach(el=>{
+  // A secondary touch normally does not generate a click. Play on pointerdown,
+  // not click, so drums work simultaneously with notes and with one another.
+  el.addEventListener('pointerdown',e=>{
+   if(e.pointerType==='mouse'&&e.button!==0)return;
+   e.preventDefault();drum(el.dataset.drum,el);
+  });
+  el.addEventListener('click',e=>{if(e.detail===0&&!e.pointerType)drum(el.dataset.drum,el)});
+ });
  if(window.IntersectionObserver){const io=new IntersectionObserver(entries=>{for(const e of entries){const k=e.target===gyreSection?'gyre':'organ';const v=e.intersectionRatio>=.38;visible.set(k,v);if(!v&&soundOwner===k)stop()}},{root:document.querySelector('#pipe'),threshold:[0,.38]});io.observe(gyreSection);io.observe(organSection)}
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
  window.addEventListener('pagehide',stop);window.addEventListener('blur',stop);window.addEventListener('deviceorientation',browserMotion);window.addEventListener('devicemotion',browserAccel);
