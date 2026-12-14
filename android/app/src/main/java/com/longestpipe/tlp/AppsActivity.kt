@@ -143,7 +143,7 @@ class AppsActivity : ComponentActivity() {
                 // Reversible switch between the classic pipe and experiments.
                 add(Row.Header("HOME SCREEN INTERFACE"))
                 val current = InterfaceMode.get(this@AppsActivity)
-                InterfaceMode.entries.forEach { add(Row.Mode(it, it == current)) }
+                InterfaceMode.choices(this@AppsActivity).forEach { add(Row.Mode(it, it == current)) }
                 // Tilt calibration tools for the landscape (issue #16): compare modes on the phone.
                 val tctx = this@AppsActivity
                 val tm = com.longestpipe.tlp.sensors.TiltSettings.mode(tctx)
