@@ -30,6 +30,7 @@ import com.longestpipe.tlp.bridge.BridgeProtocol
 import com.longestpipe.tlp.bridge.NativeBridge
 import com.longestpipe.tlp.bridge.ParseResult
 import com.longestpipe.tlp.inspiration.Inspiration
+import com.longestpipe.tlp.capture.PageNoteImport
 import com.longestpipe.tlp.sensors.OrientationSource
 import com.longestpipe.tlp.sensors.Tilt
 import java.util.Locale
@@ -200,6 +201,7 @@ class MainActivity : ComponentActivity() {
             view.evaluateJavascript(capabilitiesScript, null)
             view.evaluateJavascript(adapterScript, null)
             pageReady = true
+            importPageNotes()
             updateSensors()
             refreshWallet()
             if (pendingUnlock && resumed) deliverUnlock()
@@ -259,7 +261,7 @@ class MainActivity : ComponentActivity() {
         wv.evaluateJavascript("window.TLP&&TLP.unlock&&TLP.unlock()", null)
     }
 
-    // --- Wallet ---------------------------------------------------------------
+    // --- Wallet (native private archive) ----------------------------------------
 
     private fun refreshWallet() {
         if (!pageReady || Inspiration.folder(this) == null) return
@@ -270,6 +272,19 @@ class MainActivity : ComponentActivity() {
                     "window.TLPHost&&TLPHost.setWalletPreview&&TLPHost.setWalletPreview('https://$ASSET_HOST/local/$name')",
                     null,
                 )
+            }
+        }
+    }
+
+    // --- Notes written in the page before native capture ------------------------
+
+    private fun importPageNotes() {
+        webView?.evaluateJavascript(PageNoteImport.COLLECT_JS) { result ->
+            io.execute {
+                val added = try { PageNoteImport.import(this, PageNoteImport.parse(result)) } catch (e: Exception) { Log.w(TAG, "note import", e); 0 }
+                if (added > 0) runOnUiThread {
+                    android.widget.Toast.makeText(this, "$added EARLIER NOTE${if (added == 1) "" else "S"} ADDED TO NOTES", android.widget.Toast.LENGTH_SHORT).show()
+                }
             }
         }
     }

@@ -30,7 +30,7 @@ return {version:1,parts}
 }
 const ns='http://www.w3.org/2000/svg';
 function svgEl(tag,attrs={}){const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);return e}
-function icon(k){const e=svgEl('svg',{viewBox:'0 0 24 24','aria-hidden':'true',fill:'none',stroke:'currentColor','stroke-width':'1.6','stroke-linecap':'round','stroke-linejoin':'round'});e.append(svgEl('path',{d:icons[k]}));return e}
+function icon(k){const pixel=window.TLPPixels?.icon(k);if(pixel)return pixel;const e=svgEl('svg',{viewBox:'0 0 24 24','aria-hidden':'true',fill:'none',stroke:'currentColor','stroke-width':'1.6','stroke-linecap':'round','stroke-linejoin':'round'});e.append(svgEl('path',{d:icons[k]}));return e}
 function render(target,layout,options={}){
 const clean=validate(layout);target.replaceChildren();target.classList.add('tlp-home');
 const base=options.assetBase||'assets/';

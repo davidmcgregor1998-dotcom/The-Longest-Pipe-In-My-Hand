@@ -3,7 +3,9 @@ package com.longestpipe.tlp.apps
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
+import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
+import android.graphics.drawable.Drawable
 import android.os.Process
 import android.os.UserHandle
 import android.util.Log
@@ -12,7 +14,11 @@ data class AppEntry(
     val label: String,
     val component: ComponentName,
     val user: UserHandle,
-)
+    /** Kept for loading the real installed icon (badged for a work profile). */
+    val info: LauncherActivityInfo? = null,
+) {
+    fun icon(): Drawable? = try { info?.getBadgedIcon(0) } catch (_: Exception) { null }
+}
 
 /**
  * Installed, launchable apps via LauncherApps. Covers the main user and any
@@ -29,7 +35,7 @@ object AppCatalog {
             launcherApps.getActivityList(null, user).map { info ->
                 val base = info.label?.toString().orEmpty().ifBlank { info.componentName.packageName }
                 val label = if (user == me) base else pm.getUserBadgedLabel(base, user).toString()
-                AppEntry(label, info.componentName, user)
+                AppEntry(label, info.componentName, user, info)
             }
         }
             .filterNot { it.component.packageName == context.packageName && it.user == me }

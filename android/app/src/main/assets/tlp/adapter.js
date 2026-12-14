@@ -28,9 +28,28 @@
     // private archive). Only the image is shared with the page, never file paths.
     setWalletPreview: function (url) {
       if (typeof url !== 'string' || url.indexOf('https://appassets.androidplatform.net/local/') !== 0) return false;
-      var imgs = document.querySelectorAll('.tlp-wallet img');
-      for (var i = 0; i < imgs.length; i++) { imgs[i].src = url; imgs[i].alt = "Today's inspiration"; imgs[i].style.objectFit = 'cover'; }
-      return imgs.length > 0;
+      var host = this;
+      host._nativeArchive = true;
+      host._walletUrl = url;
+      var apply = function () {
+        var w = document.querySelector('.tlp-wallet');
+        if (!w) return false;
+        var img = w.querySelector('img');
+        if (!img) { img = document.createElement('img'); w.insertBefore(img, w.firstChild); }
+        var txt = w.querySelector('.daily-wallet-text'); if (txt) txt.remove();
+        img.src = host._walletUrl; img.alt = "Today's inspiration"; img.style.objectFit = 'cover';
+        w.setAttribute('aria-label', "Open today's inspiration");
+        return true;
+      };
+      // The page's web wallet (daily.js) redraws itself every minute; while the native
+      // archive is in use, re-apply its preview after each redraw. Temporary until the
+      // page adopts the native archive contract (#13).
+      if (window.TLPDaily && typeof window.TLPDaily.wallet === 'function' && !window.TLPDaily.__tlpWrapped) {
+        var orig = window.TLPDaily.wallet;
+        window.TLPDaily.wallet = function () { var r = orig.apply(this, arguments); if (host._nativeArchive) apply(); return r; };
+        window.TLPDaily.__tlpWrapped = true;
+      }
+      return apply();
     },
     back: function () {
       if (window.TLP && typeof window.TLP.back === 'function') return !!window.TLP.back();
@@ -39,25 +58,13 @@
     }
   };
 
-  // Capture-first home (home-v03): its Note control opens the page's single-slot
-  // local note. With the native bridge, notes go to the append-only native log
-  // instead, so an earlier note can never be overwritten.
-  // Request to the design track: dispatch capture {mode:"note"} from the page
-  // when TLPCapabilities.capture includes "note", and this block can go.
-  document.addEventListener('click', function (e) {
-    var t = e.target && e.target.closest && e.target.closest('[data-action="notes"]');
-    var caps = window.TLPCapabilities;
-    if (!t || !window.TLPNative || !caps || !caps.capture || caps.capture.indexOf('note') < 0) return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    window.TLPNative.dispatch(JSON.stringify({ version: 1, type: 'capture', payload: { mode: 'note' } }));
-  }, true);
-
-  // Capture home's wallet opens today's item natively (full image, poem or PDF).
+  // Wallet → native private archive, but only once David has chosen an archive
+  // folder on the phone (native sets TLPHost._nativeArchive). Until then the page's
+  // own web wallet (daily.js) works untouched.
   document.addEventListener('click', function (e) {
     var t = e.target && e.target.closest && e.target.closest('[data-action="wallet"]');
     var caps = window.TLPCapabilities;
-    if (!t || !window.TLPNative || !caps || !caps.inspiration) return;
+    if (!t || !window.TLPNative || !caps || !caps.inspiration || !window.TLPHost._nativeArchive) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     window.TLPNative.dispatch(JSON.stringify({ version: 1, type: 'inspiration', payload: {} }));
