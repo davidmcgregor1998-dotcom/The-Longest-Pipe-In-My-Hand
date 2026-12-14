@@ -58,7 +58,7 @@ class ProbeActivity : Activity(), SensorEventListener {
 
     // Design pass 1 palette (issue #6).
     private val bg = Color.parseColor("#0B0B0B")
-    private val text = Color.parseColor("#B3D8DCE0")
+    private val ink = Color.parseColor("#B3D8DCE0")
     private val dim = Color.parseColor("#66D8DCE0")
     private val blue = Color.parseColor("#8FD3FF")
     private val face = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
@@ -176,7 +176,7 @@ class ProbeActivity : Activity(), SensorEventListener {
     private fun toggleGestures() {
         gesturesOn = !gesturesOn
         gestureToggle.text = if (gesturesOn) "TURN GESTURES OFF" else "TURN GESTURES ON"
-        gestureToggle.setTextColor(if (gesturesOn) blue else text)
+        gestureToggle.setTextColor(if (gesturesOn) blue else ink)
     }
 
     // --- Keys ------------------------------------------------------------------
@@ -315,18 +315,18 @@ class ProbeActivity : Activity(), SensorEventListener {
         setPadding(0, dp(14f), 0, dp(4f))
     }
 
-    private fun body(s: String, tf: Typeface, color: Int = text) = TextView(this).apply {
+    private fun body(s: String, tf: Typeface, color: Int = ink) = TextView(this).apply {
         text = s; setTextColor(color); typeface = tf
         setTextSize(TypedValue.COMPLEX_UNIT_SP, if (tf == mono) 11f else 13f)
         setTextIsSelectable(false)
     }
 
     private fun action(s: String, onClick: () -> Unit) = TextView(this).apply {
-        text = s; setTextColor(text); typeface = face
+        text = s; setTextColor(ink); typeface = face
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
         minHeight = dp(44f); gravity = android.view.Gravity.CENTER_VERTICAL
         isClickable = true; isFocusable = true
-        setOnClickListener { setTextColor(blue); postDelayed({ if (this != gestureToggleOrNull()) setTextColor(text) }, 300); onClick() }
+        setOnClickListener { setTextColor(blue); postDelayed({ if (this != gestureToggleOrNull()) setTextColor(ink) }, 300); onClick() }
     }
 
     private fun gestureToggleOrNull(): View? = if (::gestureToggle.isInitialized) gestureToggle else null
