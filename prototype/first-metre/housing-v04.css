@@ -1,0 +1,20 @@
+/* tactile home v04: separate artwork and working controls */
+#land{inset:-32%;transform:translate3d(var(--x,0px),var(--y,0px),0) rotate(var(--angle,0deg));transform-origin:center;will-change:transform}
+#ground.tlp-home{isolation:isolate}
+.tlp-v04 .tlp-body{overflow:visible}
+.tlp-v04 .tlp-body:before{content:'';position:absolute;left:12%;top:35%;width:23%;height:43%;background:url('assets/tartan.webp') center/cover no-repeat;clip-path:polygon(13% 0,88% 2%,91% 34%,73% 62%,96% 98%,39% 93%,5% 100%,20% 63%,4% 38%);transform:rotate(4deg);filter:brightness(.93);z-index:-1}
+.tlp-v04 .tlp-part[data-action]:not(.tlp-wallet){border:0!important;background:none!important;box-shadow:none!important;border-radius:0!important;isolation:isolate;overflow:visible;min-width:44px;min-height:44px}
+.tlp-v04 .tlp-part[data-action]:not(.tlp-wallet):before{content:'';position:absolute;inset:7% 5%;z-index:-1;border:1px solid #8b9395;background:linear-gradient(135deg,#fff 2%,#e4e8e7 44%,#b1b9ba);box-shadow:inset 0 1px 2px #fff,inset 0 -2px 3px #717a7b55,1px 2px 2px #20292f50;transition:transform .1s,filter .1s}
+.tlp-v04 .tlp-notes:before{border-radius:24% 16% 20% 32%;transform:rotate(-7deg)}
+.tlp-v04 .tlp-voice:before{border-radius:50%;background:radial-gradient(circle at 35% 25%,#fce8f3,#eeb6d5 38%,#cb76a9 75%,#995c87)!important;border:2px solid #c9a0bc!important;box-shadow:inset 0 1px 3px #fff9,inset 0 -3px 4px #864e7270,1px 2px 3px #34303988!important}
+.tlp-v04 .tlp-camera:before{border-radius:17% 27% 18% 23%;background:linear-gradient(145deg,#70797b,#353e40 80%)!important;border-color:#41494b!important;box-shadow:inset 0 2px 2px #a0a8aa66,1px 2px 2px #15191b88!important}
+.tlp-v04 .tlp-messages:before{inset:10% 5%!important;border-radius:12% 24% 20% 12%;background:linear-gradient(135deg,#f5fafb,#bdd4db)!important}
+.tlp-v04 .tlp-calls:before{inset:10% 5%!important;border-radius:15% 15% 34% 18%}
+.tlp-v04 .tlp-part[data-action]:not(.tlp-wallet):active:before{transform:scale(.92);filter:brightness(.88)}
+.tlp-v04 .tlp-part[data-action] .tlp-pixel{width:58%;height:58%;max-width:36px;max-height:36px;filter:none}
+.tlp-v04 .tlp-clock{border-radius:4px;background:#252a2b;box-shadow:inset 0 1px 4px #0008}
+.tlp-v04 .tlp-rainbow{border:0;border-radius:2px;background:#303535}
+.tlp-v04 .tlp-wallet{padding:7% 3% 3%;border:1px solid #dce6e9;background:#d8e8ed44;box-shadow:inset 0 0 0 2px #ffffff66,0 1px 1px #35464c55;border-radius:3px;overflow:hidden}
+.tlp-v04 .tlp-wallet img{object-fit:contain;background:#e3e5e080;border:0}
+.tlp-v04 .tlp-wallet-tab{top:5px;background:linear-gradient(#edf1f3,#8b959a);border:1px solid #747e83}
+@media(prefers-reduced-motion:reduce){#land{transform:none!important;transition:none!important}.tlp-v04 .tlp-part:before{transition:none!important}}
