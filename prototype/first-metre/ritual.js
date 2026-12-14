@@ -1,0 +1,27 @@
+/* Voluntary somatic rituals. No camera, permissions, or claims of gaze verification. */
+(function(){
+'use strict';
+const key='tlp.ritual.v1';
+const stages=['movement','water','pages','complete'];
+const day=(d=new Date())=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+const movements=[
+['Reach','Stand or sit comfortably. Raise your arms as far as feels comfortable, then let them fall. Repeat slowly three times.'],
+['Weight','Stand with support if needed, or sit. Notice the contact with the ground or chair. Shift your weight gently from side to side.'],
+['Turn','Sit or stand comfortably. Turn your shoulders a little to the left, then right. Keep the movement easy.'],
+['Unfold','Open your hands, stretch your fingers, and gently roll your shoulders. Let your arms rest.'],
+['Ground','Place both feet on the ground if comfortable. Feel their weight. Slowly straighten and relax your posture.']
+];
+function load(d=new Date()){const raw=localStorage.getItem(key);let r=null;try{r=raw?JSON.parse(raw):null}catch{};return r&&r.date===day(d)&&stages.includes(r.stage)?{date:r.date,stage:r.stage,offered:!!r.offered}:{date:day(d),stage:'movement',offered:false}}
+function store(r){localStorage.setItem(key,JSON.stringify(r));return r}
+function due(d=new Date()){const s=load(d);return !!window.TLPDaily.read().morning&&!s.offered&&s.stage!=='complete'&&d.getHours()>=4&&d.getHours()<12}
+function offer(d=new Date()){const s=load(d);return store({...s,offered:true})}
+function advance(d=new Date()){const s=load(d);return store({...s,offered:true,stage:stages[Math.min(3,stages.indexOf(s.stage)+1)]})}
+function restart(d=new Date()){return store({date:day(d),stage:'movement',offered:true})}
+function el(t,txt,cls){const n=document.createElement(t);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n}
+function btn(t,f){const b=el('button',t);b.type='button';b.onclick=f;return b}
+function glyph(name){return window.TLPPixels?.icon(name)||el('span','◇')}
+function morning(parent,done,essential){const now=new Date();let memory=load(now);const render=()=>{parent.replaceChildren();const top=el('div',null,'ritual-steps');for(const [i,k] of stages.slice(0,3).entries()){const item=el('span',String(i+1).padStart(2,'0')+' '+k);if(k===memory.stage)item.className='active';if(i<stages.indexOf(memory.stage))item.className='past';top.append(item)}parent.append(top);if(memory.stage==='complete'){parent.append(el('h2','The day is open.'),btn('Return to pipe',done),btn('Repeat ritual',()=>{try{memory=restart(now);render()}catch{done()}}));return}
+const i=stages.indexOf(memory.stage);const dateNumber=Number(day(now).replace(/-/g,''));const move=movements[dateNumber%movements.length];const texts=[[move[0],move[1],'Movement done'],['Water','Put the phone down. Drink a glass of water if you can.','Water done'],['Three pages','Write three pages in your physical notebook. No need to photograph or prove them.','Pages done']];const [title,copy,next]=texts[i];const art=el('div',null,'ritual-art ritual-'+memory.stage);art.setAttribute('aria-hidden','true');if(i===0){const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 120 120');const p=document.createElementNS(ns,'path');p.setAttribute('d','M60 29V68M60 43L31 24M60 43L89 24M60 68L40 105M60 68L80 105');p.setAttribute('fill','none');p.setAttribute('stroke','currentColor');p.setAttribute('stroke-width','2');const head=document.createElementNS(ns,'circle');head.setAttribute('cx','60');head.setAttribute('cy','18');head.setAttribute('r','9');head.setAttribute('fill','none');head.setAttribute('stroke','currentColor');svg.append(p,head);art.append(svg)}else if(i===1){art.append(el('div',null,'ritual-glass'))}else{art.append(el('div',null,'ritual-paper'))}parent.append(art,el('h2',title),el('p',copy));const controls=el('div',null,'actions');function nextStep(){try{memory=advance(now);if(memory.stage==='complete')done();else render()}catch{done()}}controls.append(btn(next,nextStep),btn('Skip this step',nextStep),btn('Leave for now',done));parent.append(controls);const quick=el('div',null,'ritual-essentials');quick.setAttribute('aria-label','Essential functions');for(const [name,kind,icon] of [['Note','notes','notes'],['Voice','voice','voice'],['Camera','camera','camera'],['Messages','messages','messages'],['Phone','calls','calls']]){const b=btn('',()=>essential(kind));b.setAttribute('aria-label',name);b.append(glyph(icon));quick.append(b)}parent.append(quick)};render()}
+function eye(parent,next){const wrap=el('div',null,'eye-ritual');wrap.append(el('h2','Are you ready to look?'),el('p','Follow the point gently with your eyes. Keep your head comfortable.'));const track=el('div',null,'eye-track');track.setAttribute('aria-hidden','true');const dot=el('div',null,'eye-dot');track.append(dot);wrap.append(track);const controls=el('div',null,'actions');let finished=false;const go=()=>{if(finished)return;finished=true;wrap.remove();next()};controls.append(btn('Continue',go),btn('Skip eye exercise',go));wrap.append(controls,el('small','This is an invitation to direct your attention, not a gaze test.'));parent.append(wrap)}
+window.TLPRitual={load,due,offer,advance,restart,morning,eye,day};
+})();
