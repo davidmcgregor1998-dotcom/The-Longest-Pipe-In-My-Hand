@@ -14,7 +14,7 @@
     <path
         android:fillColor="#0B0B0B"
         android:pathData="M39,47H69V61H39Z"
-        android:strokeColor="#F2F1E9"
+        android:strokeColor="#8FD3FF"
         android:strokeWidth="1.2" />
-    <path android:pathData="M39,54H34M69,54H74" android:strokeColor="#F2F1E9" android:strokeWidth="1" />
+    <path android:pathData="M39,54H34M69,54H74" android:strokeColor="#8FD3FF" android:strokeWidth="1" />
 </vector>

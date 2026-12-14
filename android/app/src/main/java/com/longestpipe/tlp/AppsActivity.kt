@@ -50,9 +50,9 @@ class AppsActivity : ComponentActivity() {
 
         val search = EditText(this).apply {
             hint = "FILTER"
-            setHintTextColor(Ui.DIM)
-            setTextColor(Ui.WHITE)
-            typeface = android.graphics.Typeface.MONOSPACE
+            setHintTextColor(Ui.DIM); highlightColor = Ui.HIGHLIGHT
+            setTextColor(Ui.TEXT)
+            typeface = Ui.FACE
             textSize = 14f
             isSingleLine = true
             imeOptions = EditorInfo.IME_ACTION_DONE
