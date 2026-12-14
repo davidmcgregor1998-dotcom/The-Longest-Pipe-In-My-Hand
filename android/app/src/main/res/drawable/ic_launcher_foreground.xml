@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Six separate strands through a junction box. Placeholder mark until the design track supplies one. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M48.5,26V82" android:strokeColor="#EE523C" android:strokeWidth="1" />
+    <path android:pathData="M50.7,26V82" android:strokeColor="#E7A634" android:strokeWidth="1" />
+    <path android:pathData="M52.9,26V82" android:strokeColor="#DFDC4B" android:strokeWidth="1" />
+    <path android:pathData="M55.1,26V82" android:strokeColor="#61B571" android:strokeWidth="1" />
+    <path android:pathData="M57.3,26V82" android:strokeColor="#5B91DF" android:strokeWidth="1" />
+    <path android:pathData="M59.5,26V82" android:strokeColor="#B883DC" android:strokeWidth="1" />
+    <path
+        android:fillColor="#0B0B0B"
+        android:pathData="M39,47H69V61H39Z"
+        android:strokeColor="#8FD3FF"
+        android:strokeWidth="1.2" />
+    <path android:pathData="M39,54H34M69,54H74" android:strokeColor="#8FD3FF" android:strokeWidth="1" />
+</vector>
