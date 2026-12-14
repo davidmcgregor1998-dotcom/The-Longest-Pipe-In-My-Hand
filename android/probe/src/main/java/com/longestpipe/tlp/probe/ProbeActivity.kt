@@ -80,7 +80,7 @@ class ProbeActivity : Activity(), SensorEventListener {
             val p = dp(10f); setPadding(p, p, p, p)
             setBackgroundColor(bg)
         }
-        col.addView(label("TLP / PROBE 0.1 · ISSUE #2"))
+        col.addView(label("TLP / PROBE 0.2 · ISSUE #2"))
         col.addView(action("COPY REPORT") { copyReport() })
 
         col.addView(label("DEVICE"))
@@ -91,7 +91,7 @@ class ProbeActivity : Activity(), SensorEventListener {
 
         col.addView(label("GESTURES · OFF UNTIL YOU TURN THEM ON"))
         gestureToggle = action("TURN GESTURES ON") { toggleGestures() }; col.addView(gestureToggle)
-        col.addView(action("CALIBRATE STILLNESS · HOLD PHONE STILL 2 S") { calibrate() })
+        col.addView(action("CALIBRATE STILLNESS · PHONE FLAT ON A TABLE, 2 S") { calibrate() })
         col.addView(body("Twist: turn your wrist quickly, about a quarter turn, as if turning a key. " +
             "Still: hold the phone still for 1.5 s. Both buzz and are logged below.", face, dim))
         gestureView = body("—", mono); col.addView(gestureView)
@@ -153,6 +153,7 @@ class ProbeActivity : Activity(), SensorEventListener {
             latest[Sensor.TYPE_GAME_ROTATION_VECTOR]?.let { sb.append("ROT  ").append(fmt(it, 3)).append('\n') }
             latest[Sensor.TYPE_PROXIMITY]?.let { sb.append("PROX %.1f cm\n".format(it[0])) }
             latest[Sensor.TYPE_LIGHT]?.let { sb.append("LUX  %.0f\n".format(it[0])) }
+            if (gesturesOn) sb.append("TWIST NOW %3.0f° / NEEDS %.0f°\n".format(detector.windowDegrees, detector.twistDegrees))
             sb.append("STILL THRESHOLD %.3f m/s² (calibration: %s)".format(detector.stillThreshold, calibrationNote))
             liveView.text = sb
             ui.postDelayed(this, 120)
@@ -166,10 +167,18 @@ class ProbeActivity : Activity(), SensorEventListener {
         detector.startCalibration()
         toast("HOLD STILL…")
         ui.postDelayed({
-            val th = detector.finishCalibration()
+            val r = detector.finishCalibration()
             calibratingNow = false
-            calibrationNote = th?.let { "%.3f".format(it) } ?: "failed, no accelerometer samples"
-            toast(if (th != null) "CALIBRATED" else "CALIBRATION FAILED")
+            calibrationNote = when (r) {
+                is SomaticDetector.Calibration.Ok -> "ok, noise %.3f".format(r.spread)
+                is SomaticDetector.Calibration.Moved -> "rejected, phone moved (spread %.2f)".format(r.spread)
+                SomaticDetector.Calibration.TooFewSamples -> "failed, no accelerometer samples"
+            }
+            toast(when (r) {
+                is SomaticDetector.Calibration.Ok -> "CALIBRATED"
+                is SomaticDetector.Calibration.Moved -> "PHONE MOVED · PUT IT ON A TABLE AND TRY AGAIN"
+                SomaticDetector.Calibration.TooFewSamples -> "CALIBRATION FAILED"
+            })
         }, 2000)
     }
 
@@ -234,7 +243,7 @@ class ProbeActivity : Activity(), SensorEventListener {
     private fun copyReport() {
         val dm = resources.displayMetrics
         val json = JSONObject().apply {
-            put("probe", "0.1")
+            put("probe", "0.2")
             put("time", SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.UK).format(Date()))
             put("device", JSONObject().apply {
                 put("manufacturer", Build.MANUFACTURER); put("model", Build.MODEL); put("device", Build.DEVICE)

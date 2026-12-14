@@ -1,7 +1,6 @@
 package com.longestpipe.tlp.probe
 
 import kotlin.math.abs
-import kotlin.math.max
 import kotlin.math.sqrt
 
 /** Events the detector can emit. Contract for issue #2 (see docs/technical/somatic.md). */
@@ -42,20 +41,37 @@ class SomaticDetector(
     private var stillArmed = true
 
     private var calibrating = false
-    private val calibration = ArrayList<Float>()
+    private val calibration = ArrayList<Pair<Long, Float>>()
+
+    /** Largest turn (degrees) seen in the current twist window; for live feedback. */
+    var windowDegrees: Float = 0f
+        private set
 
     fun startCalibration() {
         calibrating = true
         calibration.clear()
     }
 
-    /** Ends calibration. Returns the new threshold, or null if too few samples arrived. */
-    fun finishCalibration(): Float? {
+    /**
+     * Ends calibration. The first [CALIBRATION_SETTLE_NS] are ignored (the tap that
+     * started it jolts the phone). If the phone clearly moved, the old threshold is kept.
+     */
+    fun finishCalibration(): Calibration {
         calibrating = false
-        if (calibration.size < 20) return null
-        val spread = calibration.max() - calibration.min()
-        stillThreshold = max(MIN_STILL_THRESHOLD, spread * 3f)
-        return stillThreshold
+        if (calibration.isEmpty()) return Calibration.TooFewSamples
+        val start = calibration.first().first + CALIBRATION_SETTLE_NS
+        val mags = calibration.filter { it.first >= start }.map { it.second }
+        if (mags.size < 20) return Calibration.TooFewSamples
+        val spread = mags.max() - mags.min()
+        if (spread > MAX_CALIBRATION_SPREAD) return Calibration.Moved(spread)
+        stillThreshold = (spread * 3f).coerceIn(MIN_STILL_THRESHOLD, MAX_STILL_THRESHOLD)
+        return Calibration.Ok(stillThreshold, spread)
+    }
+
+    sealed interface Calibration {
+        data class Ok(val threshold: Float, val spread: Float) : Calibration
+        data class Moved(val spread: Float) : Calibration
+        data object TooFewSamples : Calibration
     }
 
     fun onGyro(timeNs: Long, x: Float, y: Float, z: Float): SomaticEvent? {
@@ -67,6 +83,7 @@ class SomaticDetector(
 
         if (timeNs - lastTwistNs < refractoryNs) return null
         val turned = Math.toDegrees(gyro.sumOf { it.second.toDouble() }).toFloat()
+        windowDegrees = abs(turned)
         if (abs(turned) < twistDegrees) return null
 
         lastTwistNs = timeNs
@@ -77,7 +94,7 @@ class SomaticDetector(
     fun onAccel(timeNs: Long, x: Float, y: Float, z: Float): SomaticEvent? {
         val mag = sqrt(x * x + y * y + z * z)
         if (calibrating) {
-            calibration.add(mag)
+            calibration.add(timeNs to mag)
             return null
         }
         accel.addLast(timeNs to mag)
@@ -105,5 +122,9 @@ class SomaticDetector(
         const val STILL_WINDOW_NS = 1_500_000_000L
         const val DEFAULT_STILL_THRESHOLD = 0.25f
         const val MIN_STILL_THRESHOLD = 0.08f
+        const val MAX_STILL_THRESHOLD = 0.6f
+        /** A resting phone varies far less than this; more means it was moving. */
+        const val MAX_CALIBRATION_SPREAD = 0.4f
+        const val CALIBRATION_SETTLE_NS = 300_000_000L
     }
 }

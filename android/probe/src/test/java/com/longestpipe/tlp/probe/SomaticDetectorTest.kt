@@ -1,7 +1,6 @@
 package com.longestpipe.tlp.probe
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -82,19 +81,40 @@ class SomaticDetectorTest {
     @Test fun calibrationRaisesThresholdForNoisyDevice() {
         val d = SomaticDetector()
         d.startCalibration()
-        hold(d, 1_000_000_000L, 2000, noise = 0.3f)
-        val th = d.finishCalibration()
-        assertNotNull(th)
-        assertTrue(th!! > SomaticDetector.DEFAULT_STILL_THRESHOLD)
+        hold(d, 1_000_000_000L, 2000, noise = 0.12f)
+        val r = d.finishCalibration()
+        assertTrue(r is SomaticDetector.Calibration.Ok)
+        assertTrue(d.stillThreshold > SomaticDetector.DEFAULT_STILL_THRESHOLD)
         // The same noise now reads as still.
-        assertEquals(1, hold(d, 4_000_000_000L, 3000, noise = 0.3f, seed = 9).size)
+        assertEquals(1, hold(d, 4_000_000_000L, 3000, noise = 0.12f, seed = 9).size)
+    }
+
+    @Test fun calibrationIgnoresStartingTapJolt() {
+        val d = SomaticDetector()
+        d.startCalibration()
+        var t = 1_000_000_000L
+        // 200 ms of a hard jolt (the tap), then a steady table.
+        repeat(20) { t += step; d.onAccel(t, 0f, 9.81f + if (it % 2 == 0) 3f else -3f, 0f) }
+        hold(d, t, 1800, noise = 0.02f)
+        val r = d.finishCalibration()
+        assertTrue("got $r", r is SomaticDetector.Calibration.Ok)
+        assertTrue(d.stillThreshold < 0.2f)
+    }
+
+    @Test fun calibrationWhileMovingIsRejectedAndKeepsThreshold() {
+        val d = SomaticDetector()
+        d.startCalibration()
+        hold(d, 1_000_000_000L, 2000, noise = 0.9f) // hand-held and wobbling, like the first report
+        val r = d.finishCalibration()
+        assertTrue("got $r", r is SomaticDetector.Calibration.Moved)
+        assertEquals(SomaticDetector.DEFAULT_STILL_THRESHOLD, d.stillThreshold, 0f)
     }
 
     @Test fun calibrationWithTooFewSamplesKeepsThreshold() {
         val d = SomaticDetector()
         d.startCalibration()
         hold(d, 1_000_000_000L, 50, 0.01f)
-        assertNull(d.finishCalibration())
+        assertEquals(SomaticDetector.Calibration.TooFewSamples, d.finishCalibration())
         assertEquals(SomaticDetector.DEFAULT_STILL_THRESHOLD, d.stillThreshold, 0f)
     }
 
