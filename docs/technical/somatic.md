@@ -16,15 +16,20 @@ Owner: Claude. Covers `android/probe/` (a separate test app) and this document. 
 
 | Capability | Documented | Tested on Jelly Star | Notes |
 |---|---|---|---|
-| Accelerometer ("G-sensor") | Yes | pending | Twist and stillness both need it |
-| Gyroscope | Yes | pending | Twist needs it |
-| Compass / magnetometer | Yes | pending | Not used yet |
-| Proximity | Yes | pending | Possible "phone face-down / in pocket" signal |
-| Ambient light | Yes | pending | Possible "dark room" signal |
-| Programmable key | Yes | pending | Unknown whether the key reaches apps or is consumed by the system shortcut setting |
-| Rear LEDs | Yes (pulse with sounds / notifications) | pending | No public Android API. The probe tests whether a notification's light colour is honoured |
+| Accelerometer ("G-sensor") | Yes | **Present**: `sh3001_acc` (Senodia), up to 200 Hz | Twist and stillness both need it |
+| Gyroscope | Yes | **Present**: `sh3001_gyro` (Senodia), up to 200 Hz | Twist needs it. Gesture behaviour pending |
+| Compass / magnetometer | Yes | **Present**: `st480ms` | Not used yet |
+| Proximity | Yes | **Present**, binary near/far (max range 1), wake-up sensor | Possible "phone face-down / in pocket" signal |
+| Ambient light | Yes | **Present**: `ucs146e1_als` | Possible "dark room" signal |
+| Extra MTK virtual sensors | — | **Present**: gravity, linear acceleration, game/geo rotation vector, step counter/detector, significant motion, tilt, wake gesture, device orientation | Wake gesture and tilt are hardware-backed wake-up sensors; worth a look later |
+| Programmable key | Yes | pending | First report captured no key events; not yet clear whether keys were pressed |
+| Rear LEDs | Yes (pulse with sounds / notifications) | **Partial.** A notification lit the LED, but it ignored the requested light-blue colour. David has never seen it any other colour | Treat the colour as fixed by hardware or ROM; apps may only switch it on. Probe 0.2 tests sound-driven pulsing |
 | Front camera (face / pose) | 8 MP | not probed | See the comparison below; no camera in the probe |
-| OS version | Android 13 at launch | pending | One Unihertz page now says Android 16. The probe reports the real version |
+| OS version | Android 13 at launch | **Android 13, API 33**, build `Jelly_Star_EEA_20230627` (launch firmware) | The Android 16 mention on one Unihertz page doesn't apply to this phone |
+
+Display, from the probe: 480×854 px at **220 dpi**, so about **349×621 dp**, which is larger than the 240 dp first assumed. System font scale is **1.3**. WebView is Chrome 158.
+
+First report, 14 Dec 2026: calibration ran while the phone was hand-held, giving a 2.49 m/s² threshold, about ten times too loose. Probe 0.2 ignores the starting tap, rejects a phone that's moving, and caps the threshold at 0.6 m/s².
 
 ## How to run the probe
 
@@ -38,6 +43,8 @@ Owner: Claude. Covers `android/probe/` (a separate test app) and this document. 
 5. Press the programmable key: a short press, a long press, and a double press if the system offers one. Press the volume keys too.
 6. Tap **TEST NOTIFICATION LIGHT**. Allow notifications, lock the screen and watch the back of the phone.
 7. Tap **COPY REPORT** and paste it into the chat, along with what the LEDs did and any wrong or missed gestures.
+
+From probe 0.2 the app walks through these steps itself: one step per screen, live counters, and LED answers recorded in the report.
 
 ## Detector design (`SomaticDetector.kt`)
 
