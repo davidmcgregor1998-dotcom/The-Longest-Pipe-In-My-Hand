@@ -32,9 +32,9 @@ android {
     }
     androidResources {
         // aapt's defaults, plus: the design track's source ZIP and single-file
-        // standalone copy live in prototype/ for humans and aren't needed on the phone.
+        // standalone copy, and the desktop layout editor, live in prototype/ for humans and aren't needed on the phone.
         ignoreAssetsPattern =
-            "!.svn:!.git:!.ds_store:!*.scc:.*:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~:!*.zip:!standalone.html"
+            "!.svn:!.git:!.ds_store:!*.scc:.*:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~:!*.zip:!standalone.html:!editor.html"
     }
 
     // CI restores a fixed test key here (from a repo secret, never committed) so new

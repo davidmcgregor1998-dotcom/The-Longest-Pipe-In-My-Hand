@@ -22,6 +22,7 @@ class OrientationSource(
     private val sensor: Sensor? =
         sm?.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR) ?: sm?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
     private val throttle = TiltThrottle()
+    private val shaper = TiltShaper()
     private val raw = FloatArray(9)
     private val screen = FloatArray(9)
     private var running = false
@@ -31,6 +32,7 @@ class OrientationSource(
     fun start() {
         if (running || sensor == null) return
         throttle.reset()
+        shaper.reset()
         running = sm.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME)
     }
 
@@ -51,7 +53,7 @@ class OrientationSource(
             else -> SensorManager.AXIS_X to SensorManager.AXIS_Y
         }
         SensorManager.remapCoordinateSystem(raw, ax, ay, screen)
-        val t = OrientationMath.tilt(screen)
+        val t = shaper.shape(e.timestamp, OrientationMath.tilt(screen))
         if (throttle.accept(e.timestamp, t)) onTilt(t)
     }
 

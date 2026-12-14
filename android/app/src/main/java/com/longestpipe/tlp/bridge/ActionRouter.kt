@@ -6,13 +6,16 @@ import android.util.Log
 import android.widget.Toast
 import com.longestpipe.tlp.AppsActivity
 import com.longestpipe.tlp.apps.AppCatalog
+import com.longestpipe.tlp.apps.Essential
+import com.longestpipe.tlp.capture.CaptureActivity
 
 /**
  * Turns validated bridge actions into native behaviour.
  *
- * Live in this milestone: openApp (list and launch).
- * Mock: capture, openArchive, assistant, broadcast — acknowledged on screen,
- * nothing connected, nothing blocked, no permissions requested.
+ * Live: openApp (list and launch), openEssential (camera/messages/calls),
+ * capture (append-only notes, voice recording).
+ * Mock: openArchive, assistant, broadcast — acknowledged on screen,
+ * nothing connected, nothing blocked.
  */
 class ActionRouter(private val activity: Activity) {
 
@@ -27,7 +30,18 @@ class ActionRouter(private val activity: Activity) {
                     note("NOT INSTALLED: ${action.packageName}")
                 }
 
-            is BridgeAction.Capture -> mock(if (action.mode == "voice") "VOICE CAPTURE" else "CAPTURE")
+            is BridgeAction.Capture ->
+                activity.startActivity(CaptureActivity.intent(activity, action.mode))
+
+            is BridgeAction.OpenEssential -> {
+                val essential = when (action.target) {
+                    "camera" -> Essential.CAMERA
+                    "messages" -> Essential.MESSAGES
+                    "calls" -> Essential.PHONE
+                    else -> null // unreachable: BridgeProtocol only accepts the three above
+                }
+                if (essential == null || !essential.open(activity)) note("UNAVAILABLE")
+            }
             BridgeAction.OpenArchive -> mock("ARCHIVE")
             BridgeAction.Assistant -> mock("ASSISTANT")
             is BridgeAction.Broadcast -> mock("BROADCAST ${action.minutes} MIN — NOTHING BLOCKED")

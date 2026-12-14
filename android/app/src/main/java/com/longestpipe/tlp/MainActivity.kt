@@ -64,6 +64,10 @@ class MainActivity : ComponentActivity() {
         assets.open("tlp/adapter.js").bufferedReader().use { it.readText() }
     }
 
+    private val capabilitiesScript by lazy {
+        assets.open("tlp/capabilities.js").bufferedReader().use { it.readText() }
+    }
+
     private val nativeTiltScript by lazy {
         assets.open("tlp/native-tilt.js").bufferedReader().use { it.readText() }
     }
@@ -152,10 +156,15 @@ class MainActivity : ComponentActivity() {
         wv.webViewClient = InstrumentClient()
         wv.addJavascriptInterface(NativeBridge(::onBridgeMessage), "TLPNative")
         val mode = InterfaceMode.get(this)
+        val docStart = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
+        if (docStart) {
+            // Capability handshake (window.TLPCapabilities) before any page script runs.
+            WebViewCompat.addDocumentStartJavaScript(wv, capabilitiesScript, setOf("https://$ASSET_HOST"))
+        }
         if (mode.experimental) {
             // Must run before the page's own scripts, or its deviceorientation
             // listener would also receive browser tilt (verified in a headless test).
-            if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            if (docStart) {
                 WebViewCompat.addDocumentStartJavaScript(wv, nativeTiltScript, setOf("https://$ASSET_HOST"))
             } else {
                 Log.w(TAG, "DOCUMENT_START_SCRIPT unsupported; page may also receive browser tilt")
@@ -178,6 +187,9 @@ class MainActivity : ComponentActivity() {
 
         override fun onPageFinished(view: WebView, url: String) {
             if (view != webView || !isOwnOrigin(Uri.parse(url))) return
+            // Fallback for WebViews without document-start scripts: capabilities
+            // are read when a button is pressed, so late injection still works.
+            view.evaluateJavascript(capabilitiesScript, null)
             view.evaluateJavascript(adapterScript, null)
             pageReady = true
             updateSensors()

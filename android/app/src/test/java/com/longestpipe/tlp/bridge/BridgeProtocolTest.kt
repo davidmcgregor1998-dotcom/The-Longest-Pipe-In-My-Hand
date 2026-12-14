@@ -74,6 +74,18 @@ class BridgeProtocolTest {
         rejected("""{"version":1,"type":"capture","payload":{"mode":"camera"}}""")
         rejected("""{"version":1,"type":"capture","payload":{"mode":42}}""")
         rejected("""{"version":1,"type":"capture","payload":{"mode":"VOICE"}}""")
+        assertEquals(BridgeAction.Capture("note"), accepted("""{"version":1,"type":"capture","payload":{"mode":"note"}}"""))
+    }
+
+    @Test fun openEssentialClosedAllowlist() {
+        listOf("camera", "messages", "calls").forEach {
+            assertEquals(BridgeAction.OpenEssential(it), accepted("""{"version":1,"type":"openEssential","payload":{"target":"$it"}}"""))
+        }
+        listOf("settings", "com.android.camera", "Camera", "", "calls;rm").forEach {
+            rejected("""{"version":1,"type":"openEssential","payload":{"target":${org.json.JSONObject.quote(it)}}}""")
+        }
+        rejected("""{"version":1,"type":"openEssential","payload":{}}""")
+        rejected("""{"version":1,"type":"openEssential","payload":{"target":["camera"]}}""")
     }
 
     @Test fun envelopeValidation() {
