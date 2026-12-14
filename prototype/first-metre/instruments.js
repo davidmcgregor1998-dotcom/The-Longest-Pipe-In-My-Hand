@@ -2,11 +2,10 @@
 (function(){
 'use strict';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),hz=n=>440*Math.pow(2,(n-69)/12);
-function pitches(beta,gamma,beta0=45,gamma0=0){
- const x=clamp(gamma-gamma0,-45,45),y=clamp(beta-beta0,-45,45);
- return [hz(45+x*.24),hz(52+y*.24),hz(57+(x-y)*.15)];
-}
-let ctx=null,master=null,epoch=0,gyro=null,gyroWanted=false,lastTilt=null,frame=0,roots=null,soundOwner=null;
+const circular=r=>((r+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);
+function pitches(roll,pitch,yaw){return [roll,pitch,yaw].map(r=>hz(48+24*circular(r)/(2*Math.PI)))}
+let rawAxes=null,rawG=null,scopeNote='OFF';
+let ctx=null,master=null,epoch=0,gyro=null,gyroWanted=false,frame=0,roots=null,soundOwner=null;
 const held=new Map(),sources=new Set(),voices=new Map();
 const visible=new Map();
 function audible(section){return !!roots&&!document.hidden&&visible.get(section)!==false&&!roots.roomOpen()}
@@ -21,7 +20,7 @@ function resetDisplay(){
  draw(false);
 }
 function stop(){
- epoch++;gyroWanted=false;cancelAnimationFrame(frame);frame=0;
+ epoch++;gyroWanted=false;cancelAnimationFrame(frame);frame=0;scopeNote='OFF';if(gyro?.node){try{gyro.node.port.postMessage({type:'stop'});gyro.node.disconnect()}catch{}}
  for(const n of sources)stopNode(n);sources.clear();held.clear();voices.clear();gyro=null;
  const old=ctx;ctx=null;master=null;soundOwner=null;
  if(old){try{old.close().catch(()=>{})}catch{}}
@@ -45,42 +44,53 @@ function draw(live){
  for(let i=1;i<6;i++){const y=18+i*(h-36)/6;g.moveTo(8,y);g.lineTo(12,y)}
  g.stroke();
  g.font='8px monospace';g.fillStyle='#939a98';g.fillText('GYRE / III',9,12);
- g.textAlign='right';g.fillText(live?'LIVE':'OFF',w-10,12);g.textAlign='left';
+ g.textAlign='right';g.fillText(live?'LIVE':scopeNote,w-10,12);g.textAlign='left';
  if(live&&gyro){const data=gyro.data;gyro.analyser.getByteTimeDomainData(data);
   function trace(){g.beginPath();for(let i=0;i<data.length;i++){const x=13+i*(w-26)/(data.length-1),y=h/2+(data[i]-128)*(h-30)/256;i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}
   g.strokeStyle='#a8afab40';g.lineWidth=3;trace();g.strokeStyle='#e3e7df';g.lineWidth=1;trace();
  }
 }
 function tick(){if(!gyro||!audible('gyre')){if(gyro)stop();return}draw(true);frame=requestAnimationFrame(tick)}
-function endGyre(){
- gyroWanted=false;
- if(gyro&&ctx){const t=ctx.currentTime;setParam(gyro.gain.gain,.0001,t,.025);for(const n of gyro.oscs)stopNode(n,t+.14)}
- gyro=null;cancelAnimationFrame(frame);frame=0;if(roots){roots.toggle.textContent='ON';roots.toggle.setAttribute('aria-pressed','false');draw(false)}
- const token=epoch;setTimeout(()=>{if(token===epoch&&soundOwner==='gyre'&&!gyroWanted)stop()},180);
-}
+function endGyre(){stop()}
 async function toggleGyre(){
  if(gyroWanted||gyro){endGyre();return}
  if(!prepare('gyre'))return;
+ if(window.TLPNative?.dispatch&&window.TLPCapabilities?.gyreRawMotion!==true){stop();scopeNote='MOTION UPDATE NEEDED';draw(false);report('Gyre needs the raw three-axis native sensor update.');return}
+ if(!rawAxes||rawG===null){stop();scopeNote='WAITING FOR SENSORS';draw(false);report('Gyre needs motion and acceleration data.');return}
  gyroWanted=true;const token=epoch;
  if(!await audio('gyre')||!gyroWanted||token!==epoch){if(token===epoch)gyroWanted=false;return}
- if(gyro)return;
- const t=ctx.currentTime,bus=ctx.createGain();bus.gain.value=.0001;
- const filter=ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=1500;filter.Q.value=.7;
- const analyser=ctx.createAnalyser();analyser.fftSize=512;
- bus.connect(filter).connect(analyser).connect(master);
- const base=lastTilt?{...lastTilt}:null,initial=pitches(45,0);
- const oscs=initial.map((f,i)=>{const o=track(ctx.createOscillator()),g=ctx.createGain();o.type=i===1?'triangle':'sine';o.frequency.value=f;g.gain.value=[.27,.15,.19][i];o.connect(g).connect(bus);o.start(t);return o});
- gyro={gain:bus,oscs,base,analyser,data:new Uint8Array(analyser.fftSize)};
- setParam(bus.gain,.66,t,.12);roots.toggle.textContent='OFF';roots.toggle.setAttribute('aria-pressed','true');report('Gyre on. Tilt to play.');tick();
+ const current=ctx;
+ try{
+  if(!current.audioWorklet||typeof AudioWorkletNode==='undefined')throw Error('AudioWorklet unavailable');
+  await current.audioWorklet.addModule('gyre-tones-worklet.js');
+  if(token!==epoch||!gyroWanted||ctx!==current||!audible('gyre'))return;
+  const node=new AudioWorkletNode(current,'tlp-gyre-tones',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});
+  const analyser=current.createAnalyser();analyser.fftSize=512;
+  node.connect(analyser).connect(current.destination); // original compression is in the worklet, not organ limiter
+  gyro={node,analyser,data:new Uint8Array(analyser.fftSize)};
+  node.port.postMessage({type:'motion',axes:rawAxes});
+  node.port.postMessage({type:'accel',g:rawG});
+  roots.toggle.textContent='OFF';roots.toggle.setAttribute('aria-pressed','true');report('Gyre on.');tick();
+ }catch(e){if(token===epoch){stop();scopeNote='AUDIO UNAVAILABLE';draw(false);report('Gyre audio unavailable. Try again.')}}
 }
-function orientation(beta,gamma){
- if(!Number.isFinite(beta)||!Number.isFinite(gamma))return;
- lastTilt={beta,gamma};
- if(!gyro||!ctx||!audible('gyre'))return;
- if(!gyro.base)gyro.base={beta,gamma};
- const p=pitches(beta,gamma,gyro.base.beta,gyro.base.gamma),t=ctx.currentTime;
- p.forEach((f,i)=>setParam(gyro.oscs[i].frequency,f,t,.055));
+function gyreMotion(roll,pitch,yaw){
+ const axes=[roll,pitch,yaw];if(!axes.every(Number.isFinite))return;
+ rawAxes=axes;
+ if(gyro&&audible('gyre'))gyro.node.port.postMessage({type:'motion',axes});
 }
+function gyreAccel(g){
+ if(!Number.isFinite(g)||g<0)return;rawG=g;
+ if(gyro&&audible('gyre'))gyro.node.port.postMessage({type:'accel',g});
+}
+function orientation(beta,gamma){/* landscape shaping must never feed Gyre */}
+function browserMotion(e){
+ if(window.TLPNative?.dispatch||![e.alpha,e.beta,e.gamma].every(Number.isFinite))return;
+ const a=e.alpha*Math.PI/360,b=e.beta*Math.PI/360,c=e.gamma*Math.PI/360;
+ const ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),cc=Math.cos(c),sc=Math.sin(c);
+ const w=ca*cb*cc-sa*sb*sc,sign=w<0?-1:1;
+ gyreMotion(sign*(ca*sb*cc-sa*cb*sc)*Math.PI,sign*(ca*cb*sc+sa*sb*cc)*Math.PI,sign*(sa*cb*cc+ca*sb*sc)*Math.PI);
+}
+function browserAccel(e){if(window.TLPNative?.dispatch)return;const a=e.accelerationIncludingGravity;if(a&&[a.x,a.y,a.z].every(Number.isFinite))gyreAccel(Math.hypot(a.x,a.y,a.z)/9.80665)}
 function tone(id,midi,el,short=false){
  if(!ctx)return;const t=ctx.currentTime,f=hz(midi),env=ctx.createGain();env.gain.value=.0001;env.connect(master);
  const a=track(ctx.createOscillator()),b=track(ctx.createOscillator()),bGain=ctx.createGain();a.type='triangle';b.type='sine';a.frequency.value=f;b.frequency.value=f*2;bGain.gain.value=.15;a.connect(env);b.connect(bGain).connect(env);a.start(t);b.start(t);env.gain.setTargetAtTime(.19,t,.014);
@@ -129,7 +139,7 @@ function init(roomOpen){
  organSection.querySelectorAll('[data-drum]').forEach(el=>el.onclick=()=>drum(el.dataset.drum,el));
  if(window.IntersectionObserver){const io=new IntersectionObserver(entries=>{for(const e of entries){const k=e.target===gyreSection?'gyre':'organ';const v=e.intersectionRatio>=.38;visible.set(k,v);if(!v&&soundOwner===k)stop()}},{root:document.querySelector('#pipe'),threshold:[0,.38]});io.observe(gyreSection);io.observe(organSection)}
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
- window.addEventListener('pagehide',stop);window.addEventListener('blur',stop);
+ window.addEventListener('pagehide',stop);window.addEventListener('blur',stop);window.addEventListener('deviceorientation',browserMotion);window.addEventListener('devicemotion',browserAccel);
 }
-window.TLPInstruments={init,orientation,stop,pitches,hz};
+window.TLPInstruments={init,orientation,gyreMotion,gyreAccel,stop,pitches,hz};
 })();
