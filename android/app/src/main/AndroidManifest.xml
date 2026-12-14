@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- No permissions. Package visibility is limited to launchable activities,
-         which is what a home app needs to list and start installed apps. -->
+    <!-- Microphone, asked for only the first time voice capture is used.
+         Package visibility is limited to launchable activities, which is what a
+         home app needs to list and start installed apps. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -38,6 +40,11 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".capture.CaptureActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".AppsActivity"

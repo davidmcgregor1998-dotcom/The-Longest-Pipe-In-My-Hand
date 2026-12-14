@@ -77,3 +77,47 @@ class TiltThrottle(
         last = null
     }
 }
+
+/**
+ * Turns raw tilt into what the page should see.
+ *
+ * - Re-centres on how the phone is actually being held: a slow baseline follows
+ *   the holding angle (time constant [baselineSeconds]), so a resting hand maps
+ *   to the page's centre (beta [centreBeta], gamma 0) whatever the angle.
+ * - Multiplies movement away from that baseline by [gain], so small wrist
+ *   movements travel further.
+ *
+ * Edges stay hidden because the page clamps its shift (±35 px x, ±25 px y in
+ * First Metre and home v0.3), below the landscape's 15% overscan (about 52 × 93 px
+ * on the Jelly Star's 349 × 621 viewport). This only changes how quickly the page
+ * reaches its own limits.
+ */
+class TiltShaper(
+    private val gain: Float = 2.5f,
+    private val baselineSeconds: Float = 6f,
+    private val centreBeta: Float = 45f,
+) {
+    private var betaBase = Float.NaN
+    private var gammaBase = 0f
+    private var lastNs = 0L
+
+    fun reset() {
+        betaBase = Float.NaN
+    }
+
+    fun shape(timeNs: Long, t: Tilt): Tilt {
+        if (betaBase.isNaN()) {
+            betaBase = t.beta
+            gammaBase = t.gamma
+            lastNs = timeNs
+        }
+        val dt = ((timeNs - lastNs) / 1e9f).coerceIn(0f, 0.5f)
+        lastNs = timeNs
+        val a = 1f - kotlin.math.exp(-dt / baselineSeconds)
+        betaBase += (t.beta - betaBase) * a
+        gammaBase += (t.gamma - gammaBase) * a
+        val db = (t.beta - betaBase).coerceIn(-90f, 90f)
+        val dg = (t.gamma - gammaBase).coerceIn(-90f, 90f)
+        return Tilt(centreBeta + gain * db, gain * dg)
+    }
+}

@@ -7,7 +7,7 @@ import org.json.JSONTokener
 /**
  * Bridge contract v0 (README "Proposed bridge contract").
  *
- * Envelope: {"version":1,"type":"openApp|capture|openArchive|assistant|broadcast","payload":{}}
+ * Envelope: {"version":1,"type":"openApp|openEssential|capture|openArchive|assistant|broadcast","payload":{}}
  *
  * Every payload is untrusted. Parsing only ever yields one of the closed set of
  * actions below; nothing here can name a URL, intent, shell command or file path.
@@ -19,8 +19,11 @@ sealed interface BridgeAction {
     /** openApp with a package: launch it only if LauncherApps resolves it. */
     data class OpenApp(val packageName: String) : BridgeAction
 
-    /** mode is null for a plain capture request, or "voice". Nothing records yet. */
+    /** mode is null (treated as a note), "note" or "voice". */
     data class Capture(val mode: String?) : BridgeAction
+
+    /** One of the closed set of system essentials the home may open directly. */
+    data class OpenEssential(val target: String) : BridgeAction
     data object OpenArchive : BridgeAction
     data object Assistant : BridgeAction
 
@@ -67,6 +70,7 @@ object BridgeProtocol {
         return when (type) {
             "openApp" -> parseOpenApp(payload)
             "capture" -> parseCapture(payload)
+            "openEssential" -> parseEssential(payload)
             "openArchive" -> ParseResult.Accepted(BridgeAction.OpenArchive)
             "assistant" -> ParseResult.Accepted(BridgeAction.Assistant)
             "broadcast" -> parseBroadcast(payload)
@@ -84,7 +88,16 @@ object BridgeProtocol {
     }
 
     /** Supported capture modes. Extend deliberately; anything else is rejected. */
-    val CAPTURE_MODES = setOf("voice")
+    val CAPTURE_MODES = setOf("note", "voice")
+
+    /** The only targets openEssential accepts. Resolved by native code, never by package name. */
+    val ESSENTIAL_TARGETS = setOf("camera", "messages", "calls")
+
+    private fun parseEssential(payload: JSONObject): ParseResult {
+        val target = payload.opt("target") as? String ?: return reject("target must be a string")
+        if (target !in ESSENTIAL_TARGETS) return reject("unsupported essential")
+        return ParseResult.Accepted(BridgeAction.OpenEssential(target))
+    }
 
     private fun parseCapture(payload: JSONObject): ParseResult {
         if (!payload.has("mode")) return ParseResult.Accepted(BridgeAction.Capture(null))

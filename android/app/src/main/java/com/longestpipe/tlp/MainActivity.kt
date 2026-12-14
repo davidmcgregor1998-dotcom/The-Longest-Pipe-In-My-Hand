@@ -29,9 +29,11 @@ import com.longestpipe.tlp.bridge.ActionRouter
 import com.longestpipe.tlp.bridge.BridgeProtocol
 import com.longestpipe.tlp.bridge.NativeBridge
 import com.longestpipe.tlp.bridge.ParseResult
+import com.longestpipe.tlp.capture.PageNoteImport
 import com.longestpipe.tlp.sensors.OrientationSource
 import com.longestpipe.tlp.sensors.Tilt
 import java.util.Locale
+import java.util.concurrent.Executors
 
 /**
  * Home activity. Hosts a page from prototype/ in a WebView and adapts it:
@@ -51,6 +53,7 @@ class MainActivity : ComponentActivity() {
     private var resumed = false
     private var pendingUnlock = false
     private val router by lazy { ActionRouter(this) }
+    private val io = Executors.newSingleThreadExecutor()
     private val tiltSource by lazy { OrientationSource(this, ::onTilt) }
 
     private val assetLoader by lazy {
@@ -62,6 +65,10 @@ class MainActivity : ComponentActivity() {
 
     private val adapterScript by lazy {
         assets.open("tlp/adapter.js").bufferedReader().use { it.readText() }
+    }
+
+    private val capabilitiesScript by lazy {
+        assets.open("tlp/capabilities.js").bufferedReader().use { it.readText() }
     }
 
     private val nativeTiltScript by lazy {
@@ -98,6 +105,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        io.shutdownNow()
         tiltSource.stop()
         try { unregisterReceiver(unlockReceiver) } catch (_: IllegalArgumentException) { }
         webView?.let { (it.parent as? ViewGroup)?.removeView(it); it.destroy() }
@@ -152,10 +160,15 @@ class MainActivity : ComponentActivity() {
         wv.webViewClient = InstrumentClient()
         wv.addJavascriptInterface(NativeBridge(::onBridgeMessage), "TLPNative")
         val mode = InterfaceMode.get(this)
+        val docStart = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
+        if (docStart) {
+            // Capability handshake (window.TLPCapabilities) before any page script runs.
+            WebViewCompat.addDocumentStartJavaScript(wv, capabilitiesScript, setOf("https://$ASSET_HOST"))
+        }
         if (mode.experimental) {
             // Must run before the page's own scripts, or its deviceorientation
             // listener would also receive browser tilt (verified in a headless test).
-            if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            if (docStart) {
                 WebViewCompat.addDocumentStartJavaScript(wv, nativeTiltScript, setOf("https://$ASSET_HOST"))
             } else {
                 Log.w(TAG, "DOCUMENT_START_SCRIPT unsupported; page may also receive browser tilt")
@@ -178,8 +191,12 @@ class MainActivity : ComponentActivity() {
 
         override fun onPageFinished(view: WebView, url: String) {
             if (view != webView || !isOwnOrigin(Uri.parse(url))) return
+            // Fallback for WebViews without document-start scripts: capabilities
+            // are read when a button is pressed, so late injection still works.
+            view.evaluateJavascript(capabilitiesScript, null)
             view.evaluateJavascript(adapterScript, null)
             pageReady = true
+            importPageNotes()
             updateSensors()
             if (pendingUnlock && resumed) deliverUnlock()
         }
@@ -236,6 +253,19 @@ class MainActivity : ComponentActivity() {
         pendingUnlock = false
         if (loadedMode?.experimental != true) return
         wv.evaluateJavascript("window.TLP&&TLP.unlock&&TLP.unlock()", null)
+    }
+
+    // --- Notes written in the page before native capture ------------------------
+
+    private fun importPageNotes() {
+        webView?.evaluateJavascript(PageNoteImport.COLLECT_JS) { result ->
+            io.execute {
+                val added = try { PageNoteImport.import(this, PageNoteImport.parse(result)) } catch (e: Exception) { Log.w(TAG, "note import", e); 0 }
+                if (added > 0) runOnUiThread {
+                    android.widget.Toast.makeText(this, "$added EARLIER NOTE${if (added == 1) "" else "S"} ADDED TO NOTES", android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
     }
 
     // --- Home / Back ----------------------------------------------------------

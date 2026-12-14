@@ -32,6 +32,9 @@ class AppsActivity : ComponentActivity() {
     }
 
     private var all: List<AppEntry> = emptyList()
+    private val icons = android.util.LruCache<String, android.graphics.drawable.Drawable>(300)
+    private val iconLoader = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private fun iconKey(e: AppEntry) = e.component.flattenToShortString() + "#" + e.user.hashCode()
     private var filter = ""
     private val adapter = RowAdapter()
     private lateinit var count: android.widget.TextView
@@ -90,6 +93,21 @@ class AppsActivity : ComponentActivity() {
         // Reload on every visit so installs/uninstalls show up without a listener service.
         all = AppCatalog.load(this)
         refresh()
+        // Real installed icons, loaded off the main thread, then the list redraws once.
+        val snapshot = all
+        iconLoader.execute {
+            var loaded = 0
+            for (e in snapshot) {
+                val k = iconKey(e)
+                if (icons.get(k) == null) e.icon()?.let { icons.put(k, it); loaded++ }
+            }
+            if (loaded > 0) runOnUiThread { if (!isDestroyed) adapter.notifyDataSetChanged() }
+        }
+    }
+
+    override fun onDestroy() {
+        iconLoader.shutdownNow()
+        super.onDestroy()
     }
 
     private fun refresh() {
@@ -156,7 +174,17 @@ class AppsActivity : ComponentActivity() {
                 is Row.App -> row.entry.label
                 is Row.Mode -> (if (row.selected) "● " else "○ ") + row.mode.label
             }
-            if (row !is Row.Header) tv.setTextColor(if (row is Row.Mode && row.selected) Ui.HIGHLIGHT else Ui.TEXT)
+            if (row !is Row.Header) {
+                // Real installed icon for apps; other rows line their text up with app labels.
+                val size = Ui.dp(ctx, 28f)
+                val gap = Ui.dp(ctx, 12f)
+                val icon = (row as? Row.App)?.let { icons.get(iconKey(it.entry)) }?.mutate()?.apply { setBounds(0, 0, size, size) }
+                tv.setCompoundDrawablesRelative(icon, null, null, null)
+                tv.compoundDrawablePadding = gap
+                val inset = Ui.dp(ctx, 4f)
+                tv.setPaddingRelative(if (icon != null) inset else inset + size + gap, 0, inset, 0)
+                tv.setTextColor(if (row is Row.Mode && row.selected) Ui.HIGHLIGHT else Ui.TEXT)
+            }
             return tv
         }
     }

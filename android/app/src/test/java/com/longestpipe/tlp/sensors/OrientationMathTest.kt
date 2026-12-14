@@ -61,4 +61,35 @@ class OrientationMathTest {
         th.reset()
         assertTrue(th.accept(81_000_000L, Tilt(46f, 0f)))
     }
+
+    @Test fun shaperCentresOnHoldingAngle() {
+        val s = TiltShaper(gain = 2.5f)
+        val first = s.shape(0L, Tilt(70f, 5f))   // held steeper and slightly tilted
+        assertEquals(45f, first.beta, 0.01f); assertEquals(0f, first.gamma, 0.01f)
+    }
+
+    @Test fun shaperAmplifiesQuickMovement() {
+        val s = TiltShaper(gain = 2.5f)
+        s.shape(0L, Tilt(60f, 0f))
+        val t = s.shape(50_000_000L, Tilt(70f, 10f))   // +10° within 50 ms
+        assertEquals(45f + 25f, t.beta, 0.5f)
+        assertEquals(25f, t.gamma, 0.5f)
+    }
+
+    @Test fun shaperDriftsBackWhenHeldAtNewAngle() {
+        val s = TiltShaper(gain = 2.5f, baselineSeconds = 6f)
+        s.shape(0L, Tilt(60f, 0f))
+        var t = s.shape(20_000_000L, Tilt(70f, 0f))
+        val early = t.beta
+        var ns = 20_000_000L
+        repeat(30 * 50) { ns += 20_000_000L; t = s.shape(ns, Tilt(70f, 0f)) } // 30 s at 50 Hz
+        assertTrue(early > 65f)
+        assertEquals(45f, t.beta, 0.5f)
+    }
+
+    @Test fun shaperResetRecentres() {
+        val s = TiltShaper()
+        s.shape(0L, Tilt(30f, 0f)); s.reset()
+        assertEquals(45f, s.shape(1_000_000_000L, Tilt(80f, 0f)).beta, 0.01f)
+    }
 }
