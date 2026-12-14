@@ -21,11 +21,14 @@ class NoteLog(private val file: File, private val now: () -> Date = { Date() }) 
     data class Entry(val stamp: String, val text: String)
 
     /** Appends a dated entry. Blank text is ignored. Returns true if something was written. */
-    fun append(text: String): Boolean {
+    fun append(text: String): Boolean = appendAt(now(), text)
+
+    /** Appends an entry stamped with [at] (used when importing older notes). */
+    fun appendAt(at: Date, text: String): Boolean {
         val body = text.replace("\r\n", "\n").trim()
         if (body.isEmpty()) return false
         file.parentFile?.mkdirs()
-        val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.UK).format(now())
+        val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.UK).format(at)
         // A line that itself starts with "## " would read as a new entry; indent it.
         val safe = body.lines().joinToString("\n") { if (it.startsWith("## ")) " $it" else it }
         FileOutputStream(file, true).bufferedWriter(Charsets.UTF_8).use {
@@ -34,7 +37,7 @@ class NoteLog(private val file: File, private val now: () -> Date = { Date() }) 
         return true
     }
 
-    /** All entries, newest first. */
+    /** All entries, newest first by their stamp (imported older notes sort into place). */
     fun entries(): List<Entry> {
         if (!file.isFile) return emptyList()
         val out = ArrayList<Entry>()
@@ -53,6 +56,8 @@ class NoteLog(private val file: File, private val now: () -> Date = { Date() }) 
             }
         }
         flush()
-        return out.asReversed()
+        // Stamps are "yyyy-MM-dd HH:mm", so text order is time order. Stable sort keeps
+        // file order for equal stamps; reversing gives newest first.
+        return out.sortedBy { it.stamp }.asReversed()
     }
 }

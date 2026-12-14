@@ -50,4 +50,13 @@ class NoteLogTest {
         assertEquals(1, e.size)
         assertEquals("## not a heading\nbody", e[0].text.trimStart())
     }
+
+    @Test fun importedOlderNoteSortsIntoPlace() {
+        val f = tmp.root.resolve("n.md")
+        NoteLog(f, at(14, 0)).append("today")
+        val older = Calendar.getInstance().apply { set(2026, Calendar.DECEMBER, 1, 9, 30, 0) }.time
+        NoteLog(f).appendAt(older, "[from page] older")
+        assertEquals(listOf("today", "[from page] older"), NoteLog(f).entries().map { it.text })
+        assertTrue(f.readText().startsWith("## 2026-12-14 14:00")) // file stays append-only
+    }
 }

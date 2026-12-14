@@ -31,20 +31,6 @@
     }
   };
 
-  // Capture-first home (home-v03): its Note control opens the page's single-slot
-  // local note. With the native bridge, notes go to the append-only native log
-  // instead, so an earlier note can never be overwritten.
-  // Request to the design track: dispatch capture {mode:"note"} from the page
-  // when TLPCapabilities.capture includes "note", and this block can go.
-  document.addEventListener('click', function (e) {
-    var t = e.target && e.target.closest && e.target.closest('[data-action="notes"]');
-    var caps = window.TLPCapabilities;
-    if (!t || !window.TLPNative || !caps || !caps.capture || caps.capture.indexOf('note') < 0) return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    window.TLPNative.dispatch(JSON.stringify({ version: 1, type: 'capture', payload: { mode: 'note' } }));
-  }, true);
-
   // With a native bridge present, the Apps chamber is the native list.
   // Pages with window.TLP already send openApp themselves, so leave them alone.
   document.addEventListener('click', function (e) {
