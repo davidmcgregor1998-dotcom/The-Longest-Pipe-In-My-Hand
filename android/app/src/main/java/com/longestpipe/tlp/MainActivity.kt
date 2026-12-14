@@ -74,8 +74,14 @@ class MainActivity : ComponentActivity() {
         assets.open("tlp/adapter.js").bufferedReader().use { it.readText() }
     }
 
+    // Raw motion for Gyre (MobMuPlat conventions); independent of the landscape tilt.
+    private val gyreFeed by lazy {
+        com.longestpipe.tlp.sensors.GyreFeed(this) { js -> if (pageReady) webView?.evaluateJavascript(js, null) }
+    }
+
     private val capabilitiesScript by lazy {
         assets.open("tlp/capabilities.js").bufferedReader().use { it.readText() }
+            .replace("/*GYRE*/false", gyreFeed.available.toString())
     }
 
     private val nativeTiltScript by lazy {
@@ -120,6 +126,7 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         io.shutdownNow()
         tiltSource.stop()
+        gyreFeed.stop()
         try { unregisterReceiver(unlockReceiver) } catch (_: IllegalArgumentException) { }
         webView?.let { (it.parent as? ViewGroup)?.removeView(it); it.destroy() }
         webView = null
@@ -160,6 +167,7 @@ class MainActivity : ComponentActivity() {
         snapshotPageStorage()
         ui.removeCallbacks(hourly)
         tiltSource.stop() // never listen while the home screen is not in front
+        gyreFeed.stop()
         webView?.onPause()
         super.onPause()
     }
@@ -282,6 +290,9 @@ class MainActivity : ComponentActivity() {
         val want = resumed && pageReady && webView != null &&
             loadedMode?.experimental == true && !reduceMotion()
         if (want) tiltSource.start() else tiltSource.stop()
+        // Gyre's feed ignores reduce-motion and tilt modes: it is sound input, not animation.
+        val gyre = resumed && pageReady && webView != null && loadedMode?.experimental == true
+        if (gyre) gyreFeed.start() else gyreFeed.stop()
     }
 
     private fun onTilt(raw: Tilt, t: Tilt) {

@@ -12,7 +12,8 @@
       inspiration: true,                          // dispatch {type:'inspiration'} opens today's item
       broadcast: true,                            // broadcast {minutes} opens the session terminal (explicit start)
       music: Object.freeze(['player', 'recordings']), // openMusic {target}
-      assistantApp: true                          // assistant {} hands off to the chosen installed app
+      assistantApp: true,                         // assistant {} hands off to the chosen installed app
+      gyreRawMotion: /*GYRE*/false                // TLP.gyreMotion + TLP.gyreAccel are fed (set natively)
     }),
     writable: false,
     configurable: false
