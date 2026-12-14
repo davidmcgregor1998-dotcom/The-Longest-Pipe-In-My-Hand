@@ -19,7 +19,8 @@ sealed interface BridgeAction {
     /** openApp with a package: launch it only if LauncherApps resolves it. */
     data class OpenApp(val packageName: String) : BridgeAction
 
-    data object Capture : BridgeAction
+    /** mode is null for a plain capture request, or "voice". Nothing records yet. */
+    data class Capture(val mode: String?) : BridgeAction
     data object OpenArchive : BridgeAction
     data object Assistant : BridgeAction
 
@@ -65,7 +66,7 @@ object BridgeProtocol {
 
         return when (type) {
             "openApp" -> parseOpenApp(payload)
-            "capture" -> ParseResult.Accepted(BridgeAction.Capture)
+            "capture" -> parseCapture(payload)
             "openArchive" -> ParseResult.Accepted(BridgeAction.OpenArchive)
             "assistant" -> ParseResult.Accepted(BridgeAction.Assistant)
             "broadcast" -> parseBroadcast(payload)
@@ -80,6 +81,16 @@ object BridgeProtocol {
             return reject("invalid package name")
         }
         return ParseResult.Accepted(BridgeAction.OpenApp(pkg))
+    }
+
+    /** Supported capture modes. Extend deliberately; anything else is rejected. */
+    val CAPTURE_MODES = setOf("voice")
+
+    private fun parseCapture(payload: JSONObject): ParseResult {
+        if (!payload.has("mode")) return ParseResult.Accepted(BridgeAction.Capture(null))
+        val mode = payload.opt("mode") as? String ?: return reject("mode must be a string")
+        if (mode !in CAPTURE_MODES) return reject("unsupported capture mode")
+        return ParseResult.Accepted(BridgeAction.Capture(mode))
     }
 
     private fun parseBroadcast(payload: JSONObject): ParseResult {
