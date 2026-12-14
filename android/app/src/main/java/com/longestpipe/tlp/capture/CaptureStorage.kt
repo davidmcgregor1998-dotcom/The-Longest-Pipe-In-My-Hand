@@ -21,6 +21,9 @@ object CaptureStorage {
 
     fun recordingsDir(context: Context): File = File(root(context), "Recordings").apply { mkdirs() }
 
+    /** Recently Deleted: kept 30 days, restorable (Voice Memos-style). */
+    fun deletedDir(context: Context): File = File(recordingsDir(context), ".deleted").apply { mkdirs() }
+
     fun newRecording(context: Context): File =
         File(recordingsDir(context), "voice-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.UK).format(Date()) + ".m4a")
 
