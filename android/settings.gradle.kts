@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "TheLongestPipe"
 include(":app")
+include(":probe")
