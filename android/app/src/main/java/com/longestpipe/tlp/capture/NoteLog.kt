@@ -37,6 +37,16 @@ class NoteLog(private val file: File, private val now: () -> Date = { Date() }) 
         return true
     }
 
+    /** Re-adds an entry exactly as stamped elsewhere (restoring a backup). */
+    fun appendStamped(stamp: String, text: String): Boolean {
+        val body = text.trim()
+        if (body.isEmpty() || !Regex("\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}").matches(stamp)) return false
+        file.parentFile?.mkdirs()
+        val safe = body.lines().joinToString("\n") { if (it.startsWith("## ")) " $it" else it }
+        FileOutputStream(file, true).bufferedWriter(Charsets.UTF_8).use { it.write("## $stamp\n\n$safe\n\n") }
+        return true
+    }
+
     /** All entries, newest first by their stamp (imported older notes sort into place). */
     fun entries(): List<Entry> {
         if (!file.isFile) return emptyList()
