@@ -22,3 +22,12 @@ on the Jelly Star is portrait, so MobMuPlat's tablet axis swap does not apply.
 Not yet done: original-Pd vs worklet A/B with a recorded sensor stream, and on-device listening.
 The browser preview divides by 9.80665, a 2% difference from the native value; harmless, but
 noted for parity tests.
+
+## Update, 15 Dec: one movement per voice (David's choice)
+
+Android's MobMuPlat `/motion` is rotation-vector components, so every movement moves all three
+voices (iOS MobMuPlat sends true roll/pitch/yaw). At David's request `TLP.gyreMotion` now sends
+three separate movements, radians, 0 = upright facing you, ±π = the far side of the circle:
+voice 1 tip (towards/away), voice 2 steer (steering wheel), voice 3 turn (heading; from the back of
+the phone, or its top when nearly flat). `GyreMath.axes`, tested so each movement leaves the other two
+unchanged and a full turn has no jumps. The original mapping stays as `GyreMath.motion`.
