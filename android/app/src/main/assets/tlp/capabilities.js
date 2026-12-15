@@ -13,7 +13,8 @@
       broadcast: true,                            // broadcast {minutes} opens the session terminal (explicit start)
       music: Object.freeze(['player', 'recordings']), // openMusic {target}
       musicServices: Object.freeze(['spotify', 'bandcamp', 'nts', 'soundcloud']), // openMusicService {service}; missing app → asks
-      assistantApp: true,                         // assistant {} hands off to the chosen installed app
+      assistantApp: true,
+      love: Object.freeze(['breathe', 'move', 'glow', 'prayers']), // openLove {target}: native practices + prayer folder                         // assistant {} hands off to the chosen installed app
       gyreRawMotion: /*GYRE*/false                // TLP.gyreMotion + TLP.gyreAccel are fed (set natively)
     }),
     writable: false,

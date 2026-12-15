@@ -7,7 +7,7 @@ import org.json.JSONTokener
 /**
  * Bridge contract v0 (README "Proposed bridge contract").
  *
- * Envelope: {"version":1,"type":"openApp|openEssential|openMusic|openMusicService|inspiration|capture|openArchive|assistant|broadcast","payload":{}}
+ * Envelope: {"version":1,"type":"openApp|openEssential|openMusic|openMusicService|openLove|inspiration|capture|openArchive|assistant|broadcast","payload":{}}
  *
  * Every payload is untrusted. Parsing only ever yields one of the closed set of
  * actions below; nothing here can name a URL, intent, shell command or file path.
@@ -31,6 +31,8 @@ sealed interface BridgeAction {
     data class OpenMusic(val target: String) : BridgeAction
     /** Listening chamber: one of the allowlisted services; native resolves package and fallback. */
     data class OpenMusicService(val service: String) : BridgeAction
+    /** The L room: breathe, move, glow (crown-light meditation) or prayers. */
+    data class OpenLove(val target: String) : BridgeAction
 
     data object OpenArchive : BridgeAction
     data object Assistant : BridgeAction
@@ -88,6 +90,11 @@ object BridgeProtocol {
                 if (service in MUSIC_SERVICES && payload.length() == 1) ParseResult.Accepted(BridgeAction.OpenMusicService(service!!))
                 else reject("unsupported music service")
             }
+            "openLove" -> {
+                val target = payload.opt("target") as? String
+                if (target in LOVE_TARGETS && payload.length() == 1) ParseResult.Accepted(BridgeAction.OpenLove(target!!))
+                else reject("unsupported love target")
+            }
             "inspiration" -> if (payload.length() == 0) ParseResult.Accepted(BridgeAction.OpenInspiration) else reject("inspiration takes no payload")
             "openArchive" -> ParseResult.Accepted(BridgeAction.OpenArchive)
             "assistant" -> ParseResult.Accepted(BridgeAction.Assistant)
@@ -113,6 +120,9 @@ object BridgeProtocol {
 
     /** Listening services (ids only; packages live in MusicService). */
     val MUSIC_SERVICES = com.longestpipe.tlp.apps.MusicService.IDS
+
+    /** The L room's practices. */
+    val LOVE_TARGETS = setOf("breathe", "move", "glow", "prayers")
 
     /** The only targets openEssential accepts. Resolved by native code, never by package name. */
     val ESSENTIAL_TARGETS = setOf("camera", "messages", "calls")

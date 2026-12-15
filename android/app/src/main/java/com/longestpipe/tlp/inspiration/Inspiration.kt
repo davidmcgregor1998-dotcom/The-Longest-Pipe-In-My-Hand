@@ -49,8 +49,8 @@ object Inspiration {
 
     fun setFolder(c: Context, tree: Uri) {
         c.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        // Release the previous folder's access so only one is ever held.
-        folder(c)?.takeIf { it != tree }?.let {
+        // Release the previous folder's access so only one is ever held (unless the prayer folder uses it too).
+        folder(c)?.takeIf { it != tree && it != com.longestpipe.tlp.love.Prayers.folder(c) }?.let {
             try { c.contentResolver.releasePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: SecurityException) { }
         }
         prefs(c).edit().putString("folder", tree.toString()).putInt("skips", 0).apply()
@@ -81,8 +81,10 @@ object Inspiration {
     }
 
     /** Lists the archive (blocking; call off the main thread). Empty if no folder or access was lost. */
-    fun list(c: Context): List<Item> {
-        val tree = folder(c) ?: return emptyList()
+    fun list(c: Context): List<Item> = folder(c)?.let { listTree(c, it) } ?: emptyList()
+
+    /** Lists any folder this app holds access to (also used by the prayer folder). Blocking. */
+    fun listTree(c: Context, tree: Uri): List<Item> {
         val out = ArrayList<Item>()
         return try {
             walk(c, tree, DocumentsContract.getTreeDocumentId(tree), "", 0, out)

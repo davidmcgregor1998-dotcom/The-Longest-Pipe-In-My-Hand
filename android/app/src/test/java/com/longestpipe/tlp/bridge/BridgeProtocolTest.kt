@@ -88,6 +88,15 @@ class BridgeProtocolTest {
         rejected("""{"version":1,"type":"openEssential","payload":{"target":["camera"]}}""")
     }
 
+    @Test fun openLoveClosedTargets() {
+        for (t in listOf("breathe", "move", "glow", "prayers")) {
+            assertEquals(BridgeAction.OpenLove(t), accepted("""{"version":1,"type":"openLove","payload":{"target":"$t"}}"""))
+        }
+        rejected("""{"version":1,"type":"openLove","payload":{"target":"archive"}}""")
+        rejected("""{"version":1,"type":"openLove","payload":{"target":"glow","minutes":5}}""")
+        rejected("""{"version":1,"type":"openLove","payload":{}}""")
+    }
+
     @Test fun openMusicServiceAllowlistOnly() {
         for (id in listOf("spotify", "bandcamp", "nts", "soundcloud")) {
             assertEquals(BridgeAction.OpenMusicService(id), accepted("""{"version":1,"type":"openMusicService","payload":{"service":"$id"}}"""))

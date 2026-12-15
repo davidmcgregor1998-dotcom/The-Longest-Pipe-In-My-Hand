@@ -5,12 +5,17 @@
          Package visibility is limited to launchable activities, which is what a
          home app needs to list and start installed apps. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Only for the broadcast "time's up" message; asked for when a session first starts. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <!-- Spoken prompts in MOVE / GLOW use the phone's own text-to-speech engine -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
         <!-- Listening chamber allowlist (MusicService) -->
         <package android:name="com.spotify.music" />
@@ -75,6 +80,12 @@
             android:taskAffinity="com.longestpipe.tlp.capture"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+
+        <activity android:name=".love.BreathActivity" android:exported="false"/>
+
+        <activity android:name=".love.GuidedActivity" android:exported="false"/>
+
+        <activity android:name=".love.PrayersActivity" android:exported="false"/>
 
         <activity
             android:name=".inspiration.InspirationActivity"
