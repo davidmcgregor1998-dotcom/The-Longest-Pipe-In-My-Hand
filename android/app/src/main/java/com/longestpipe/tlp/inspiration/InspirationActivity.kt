@@ -113,6 +113,10 @@ class InspirationActivity : ComponentActivity() {
                     adjustViewBounds = true
                     scaleType = ImageView.ScaleType.FIT_CENTER
                     contentDescription = t.item.name
+                    setOnClickListener { viewer(t.item.name) { Inspiration.decodeImage(this@InspirationActivity, t.item.uri, 3072) } }
+                })
+                content.addView(Ui.text(this, "TAP TO LOOK CLOSER · PINCH · TWIST TO ROTATE", 10f, Ui.DIM).apply {
+                    letterSpacing = 0.1f; setPadding(0, Ui.dp(context, 6f), 0, 0)
                 })
             }
         }
@@ -146,6 +150,7 @@ class InspirationActivity : ComponentActivity() {
                     if (!isDestroyed) content.addView(ImageView(this).apply {
                         setImageBitmap(bmp); adjustViewBounds = true
                         setPadding(0, 0, 0, Ui.dp(context, 6f))
+                        setOnClickListener { viewer("Page ${i + 1}") { Inspiration.renderPdfPage(this@InspirationActivity, t.item.uri, i, minOf(width * 3, 3000)) } }
                     })
                 }
             }
@@ -160,6 +165,38 @@ class InspirationActivity : ComponentActivity() {
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
         } catch (_: ActivityNotFoundException) {
             Toast.makeText(this, "NO PDF VIEWER INSTALLED", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /** Full-screen close look: pinch, drag, twist, double-tap; ↻ turns a quarter. Loads a sharper copy. */
+    private fun viewer(name: String, load: () -> android.graphics.Bitmap?) {
+        val zoom = ZoomView(this).apply { setBackgroundColor(android.graphics.Color.BLACK) }
+        val d = android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            val p = Ui.dp(context, 10f); setPadding(p, p / 2, p, p / 2)
+            setBackgroundColor(0xB3000000.toInt())
+            fun b(label: String, act: () -> Unit) = Ui.button(context, label, act).apply {
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            addView(b("← CLOSE") { d.dismiss() })
+            addView(b("↻ 90°") { zoom.rotate90() }.apply { setTextColor(Ui.HIGHLIGHT) })
+            addView(b("RESET") { zoom.reset() })
+        }
+        val frame = android.widget.FrameLayout(this).apply {
+            addView(zoom, android.widget.FrameLayout.LayoutParams(-1, -1))
+            addView(bar, android.widget.FrameLayout.LayoutParams(-1, -2, android.view.Gravity.TOP))
+        }
+        zoom.contentDescription = name
+        d.setContentView(frame)
+        d.show()
+        io.execute {
+            val bmp = try { load() } catch (_: OutOfMemoryError) { null }
+            runOnUiThread {
+                if (isDestroyed || !d.isShowing) return@runOnUiThread
+                if (bmp == null) { Toast.makeText(this, "COULDN'T OPEN IT LARGER", Toast.LENGTH_SHORT).show(); d.dismiss() }
+                else zoom.bitmap = bmp
+            }
         }
     }
 
