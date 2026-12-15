@@ -61,7 +61,7 @@ class FireField(val w: Int, val h: Int, seed: Int = 7) {
                 val ch = IntArray(3) { j -> (rgb[k][j] + (rgb[k + 1][j] - rgb[k][j]) * f).toInt() }
                 val s = ((x - 0.08f) / 0.27f).coerceIn(0f, 1f)
                 val a = if (i == 0) 0 else (255 * s * s * (3 - 2 * s)).toInt()
-                Color.argb(a, ch[0], ch[1], ch[2])
+                (a shl 24) or (ch[0] shl 16) or (ch[1] shl 8) or ch[2]   // packed ARGB (pure Kotlin, unit-testable)
             }
         }
     }
