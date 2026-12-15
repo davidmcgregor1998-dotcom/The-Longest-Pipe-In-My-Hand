@@ -127,6 +127,24 @@ class SettingsActivity : ComponentActivity() {
                 add(Row.Action(if (com.longestpipe.tlp.inspiration.Inspiration.folder(ctx) == null) "CHOOSE INSPIRATION FOLDER" else "INSPIRATION · TODAY / CHANGE FOLDER") {
                     startActivity(android.content.Intent(ctx, com.longestpipe.tlp.inspiration.InspirationActivity::class.java))
                 })
+                val usageOn = com.longestpipe.tlp.broadcast.Scrolling.usageAccess(ctx)
+                add(Row.Action("COUNT ALL SCROLLING TIME (USAGE ACCESS) · ${if (usageOn) "ON" else "OFF"}", highlight = usageOn) {
+                    android.app.AlertDialog.Builder(ctx, android.R.style.Theme_Material_Dialog_NoActionBar)
+                        .setMessage("With Usage access, TLP counts today's minutes in scrolling apps however you opened them (recents, notifications), " +
+                            "not just through Broadcast. It reads only how long, on the phone, and keeps nothing. Turn it on or off for TLP in the next screen.")
+                        .setPositiveButton("Open Usage access") { _, _ ->
+                            try { startActivity(android.content.Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS)) } catch (_: Exception) { }
+                        }.setNegativeButton("Cancel", null).show()
+                })
+                add(Row.Action("SCROLLING APPS (HIDDEN FROM APPS) · MANAGE") {
+                    val apps = com.longestpipe.tlp.apps.AppCatalog.load(ctx).distinctBy { it.component.packageName }
+                    val checked = BooleanArray(apps.size) { com.longestpipe.tlp.broadcast.Scrolling.isScrolling(ctx, apps[it].component.packageName) }
+                    android.app.AlertDialog.Builder(ctx, android.R.style.Theme_Material_Dialog_NoActionBar)
+                        .setTitle("Scrolling apps")
+                        .setMultiChoiceItems(apps.map { it.label }.toTypedArray(), checked) { _, i, on -> checked[i] = on }
+                        .setPositiveButton("Save") { _, _ -> apps.forEachIndexed { i, e -> com.longestpipe.tlp.broadcast.Scrolling.mark(ctx, e.component.packageName, checked[i]) }; refresh() }
+                        .setNegativeButton("Cancel", null).show()
+                })
                 add(Row.Action("BROADCAST TERMINAL" + (com.longestpipe.tlp.broadcast.BroadcastSession.minutesLeft(ctx)?.let { " · $it MIN LEFT" } ?: ""),
                     highlight = com.longestpipe.tlp.broadcast.BroadcastSession.active(ctx)) {
                     startActivity(com.longestpipe.tlp.broadcast.BroadcastActivity.intent(ctx, null))

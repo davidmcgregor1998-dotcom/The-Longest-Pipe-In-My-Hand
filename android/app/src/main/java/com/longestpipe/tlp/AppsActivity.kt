@@ -99,7 +99,8 @@ class AppsActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        all = AppCatalog.load(this) // reload each visit so installs/uninstalls appear
+        // reload each visit so installs/uninstalls appear; scrolling apps are hidden (the way in is Broadcast)
+        all = AppCatalog.load(this).filterNot { com.longestpipe.tlp.broadcast.Scrolling.isScrolling(this, it.component.packageName) }
         refresh()
         val snapshot = all
         iconLoader.execute {
@@ -165,6 +166,11 @@ class AppsActivity : ComponentActivity() {
             add((if (fav) "Remove from Favourites" else "Add to Favourites") to { store.move(key, if (fav) null else FolderRules.FAVOURITES); refresh() })
             add("Move to folder…" to { chooseFolder(e) })
             if (manual != null && !fav) add("Put back in $auto" to { store.move(key, null); refresh() })
+            add("Hide as a scrolling app" to {
+                com.longestpipe.tlp.broadcast.Scrolling.mark(this@AppsActivity, e.component.packageName, true)
+                all = all.filterNot { it.component.packageName == e.component.packageName }; refresh()
+                Toast.makeText(this@AppsActivity, "Hidden · open it through Broadcast", Toast.LENGTH_LONG).show()
+            })
             add("App info" to { AppCatalog.openDetails(this@AppsActivity, e) })
         }
         dialog().setTitle(e.label).setItems(items.map { it.first }.toTypedArray()) { _, i -> items[i].second() }.show()

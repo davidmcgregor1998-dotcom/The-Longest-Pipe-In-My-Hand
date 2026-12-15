@@ -94,7 +94,7 @@ class BridgeProtocolTest {
     }
 
     @Test fun openLoveClosedTargets() {
-        for (t in listOf("breathe", "move", "glow", "prayers")) {
+        for (t in listOf("breathe", "move", "glow", "prayers", "prayer")) {
             assertEquals(BridgeAction.OpenLove(t), accepted("""{"version":1,"type":"openLove","payload":{"target":"$t"}}"""))
         }
         rejected("""{"version":1,"type":"openLove","payload":{"target":"archive"}}""")

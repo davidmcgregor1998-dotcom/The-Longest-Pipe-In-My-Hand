@@ -15,7 +15,7 @@
       musicServices: Object.freeze(['spotify', 'bandcamp', 'nts', 'soundcloud']), // openMusicService {service}; missing app → asks
       assistantApp: true,
       notices: true,                              // openNotices {}; TLPNotices.set(groups, allowed) is called natively
-      love: Object.freeze(['breathe', 'move', 'glow', 'prayers']), // openLove {target}: native practices + prayer folder                         // assistant {} hands off to the chosen installed app
+      love: Object.freeze(['breathe', 'move', 'glow', 'prayers', 'prayer']), // openLove {target}: native practices + prayer folder                         // assistant {} hands off to the chosen installed app
       gyreRawMotion: /*GYRE*/false                // TLP.gyreMotion + TLP.gyreAccel are fed (set natively)
     }),
     writable: false,

@@ -66,15 +66,41 @@ class PrayersActivity : ComponentActivity() {
         scroll = ScrollView(this).apply { setBackgroundColor(Ui.BLACK); addView(col) }
         setContentView(scroll)
         onBackPressedDispatcher.addCallback(this, backToList)
+        oneOnly = intent.getBooleanExtra(EXTRA_ONE, false)
         loadList()
+    }
+
+    /** From the cross on the finial: straight into one prayer (rotating), back goes home. */
+    private var oneOnly = false
+
+    private fun openOne() {
+        val pick = items.filter { it.kind == Inspiration.Kind.TEXT }.ifEmpty { items }
+        if (pick.isEmpty()) { fallback(); return }
+        open(pick[Math.floorMod(System.currentTimeMillis() / 60_000L, pick.size.toLong()).toInt()])
+        backToList.isEnabled = false // back from a single prayer goes straight home
+    }
+
+    /** No prayer folder yet: a short public-domain prayer, and the way to add his own. */
+    private fun fallback() {
+        reading = null
+        header("A PRAYER", "")
+        val f = com.longestpipe.tlp.broadcast.BroadcastActivity.FALLBACK
+        col.addView(TextView(this).apply {
+            text = f[Math.floorMod(System.currentTimeMillis() / 60_000L, f.size.toLong()).toInt()]
+            setTextColor(Ui.TEXT); typeface = Typeface.create("serif", Typeface.NORMAL)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f); setLineSpacing(0f, 1.45f)
+        })
+        col.addView(Ui.button(this, if (Prayers.folder(this) == null) "CHOOSE YOUR PRAYER FOLDER" else "ALL PRAYERS") {
+            oneOnly = false; if (Prayers.folder(this) == null) pickFolder.launch(null) else showList()
+        }.apply { setTextColor(Ui.DIM); setPadding(0, Ui.dp(context, 18f), 0, 0) })
     }
 
     override fun onDestroy() { io.shutdownNow(); super.onDestroy() }
 
     private fun header(meta: String, title: String) {
         col.removeAllViews()
-        col.addView(Ui.button(this, if (reading == null) "← RETURN" else "← ALL PRAYERS") {
-            if (reading == null) finish() else showList()
+        col.addView(Ui.button(this, if (reading == null || oneOnly) "← RETURN" else "← ALL PRAYERS") {
+            if (reading == null || oneOnly) finish() else showList()
         })
         col.addView(Ui.text(this, meta, 10f, Ui.DIM).apply { letterSpacing = 0.1f; setPadding(0, Ui.dp(context, 10f), 0, 0) })
         col.addView(Ui.text(this, title, 22f).apply { setPadding(0, 0, 0, Ui.dp(context, 10f)) })
@@ -83,6 +109,7 @@ class PrayersActivity : ComponentActivity() {
     private fun loadList() {
         reading = null; backToList.isEnabled = false
         if (Prayers.folder(this) == null) {
+            if (oneOnly) { fallback(); return }
             header("PRAYERS", "Choose your prayer folder")
             col.addView(body("Pick a folder on this phone holding your prayers: text files (.txt, .md), PDFs or images. " +
                 "Only that folder is readable by the app, read-only; nothing leaves the phone. It's separate from the inspiration folder."))
@@ -92,7 +119,7 @@ class PrayersActivity : ComponentActivity() {
         header("PRAYERS", "…")
         io.execute {
             val list = Prayers.list(this)
-            runOnUiThread { if (!isDestroyed) { items = list; showList() } }
+            runOnUiThread { if (!isDestroyed) { items = list; if (oneOnly) openOne() else showList() } }
         }
     }
 
@@ -168,4 +195,6 @@ class PrayersActivity : ComponentActivity() {
     }
 
     private fun body(s: String) = Ui.text(this, s, 15f).apply { setLineSpacing(0f, 1.3f) }
+
+    companion object { const val EXTRA_ONE = "one" }
 }

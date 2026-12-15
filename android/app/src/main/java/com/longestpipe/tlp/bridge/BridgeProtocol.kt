@@ -125,7 +125,7 @@ object BridgeProtocol {
     val MUSIC_SERVICES = com.longestpipe.tlp.apps.MusicService.IDS
 
     /** The L room's practices. */
-    val LOVE_TARGETS = setOf("breathe", "move", "glow", "prayers")
+    val LOVE_TARGETS = setOf("breathe", "move", "glow", "prayers", "prayer")
 
     /** The only targets openEssential accepts. Resolved by native code, never by package name. */
     val ESSENTIAL_TARGETS = setOf("camera", "messages", "calls")

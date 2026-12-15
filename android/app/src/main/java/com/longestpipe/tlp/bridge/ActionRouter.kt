@@ -63,6 +63,7 @@ class ActionRouter(private val activity: Activity) {
                     "breathe" -> Intent(activity, com.longestpipe.tlp.love.BreathActivity::class.java)
                     "move" -> com.longestpipe.tlp.love.GuidedActivity.intent(activity, com.longestpipe.tlp.love.Guided.MOVE)
                     "glow" -> com.longestpipe.tlp.love.GuidedActivity.intent(activity, com.longestpipe.tlp.love.Guided.GLOW)
+                    "prayer" -> Intent(activity, com.longestpipe.tlp.love.PrayersActivity::class.java).putExtra(com.longestpipe.tlp.love.PrayersActivity.EXTRA_ONE, true)
                     else -> Intent(activity, com.longestpipe.tlp.love.PrayersActivity::class.java)
                 }
             )
