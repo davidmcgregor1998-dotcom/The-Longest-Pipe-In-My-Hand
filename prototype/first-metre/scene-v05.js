@@ -42,7 +42,7 @@ vec3 still(vec2 p,float cell,float fill){
  float k=length(d)/r,m=smoothstep(1.,.78,k)*step(1.-fill,h12(id+7.3));
  return vec3(d/r*m,m);}
 /* moving beads (simulated in JS): x,y in canvas px (y down), radius, on */
-uniform vec4 uDrops[16];uniform sampler2D uTrail;
+uniform vec4 uDrops[16];uniform sampler2D uTrail,uWrite;uniform float uRoom;
 vec3 beads(vec2 px,vec2 g){
  vec3 best=vec3(0.);vec2 side=vec2(-g.y,g.x);
  for(int i=0;i<16;i++){vec4 d=uDrops[i];if(d.w<.5)continue;
@@ -55,14 +55,20 @@ void main(){
  vec2 g=normalize(uGrav+vec2(0.,1e-4));
  vec3 b=uMove>.5?beads(px,g):vec3(0.);
  float trail=texture(uTrail,vUv).r;               /* wet paths stay where the beads went */
+ float wr=texture(uWrite,vUv).r*uRoom;            /* finger-writing in the fog (rooms) */
  vec3 big=still(px,15.,.28),fine=still(px+vec2(5.,9.),6.,.32);
  vec3 tr=still(px+vec2(2.,1.),5.,.75)*trail;      /* beads left behind in trails */
- big*=(1.-trail);fine*=(1.-trail);
- float m=max(max(big.z,fine.z*.85),max(b.z,tr.z*.75));
- vec2 n=big.xy*big.z+fine.xy*fine.z*.7+b.xy*b.z+tr.xy*tr.z;
+ big*=(1.-max(trail,wr));fine*=(1.-max(trail,wr));
+ vec3 eb=still(px+vec2(3.,7.),4.,.85)*smoothstep(.12,.45,wr)*(1.-smoothstep(.55,.9,wr)); /* beads at stroke edges */
+ big*=1.-.75*uRoom;fine*=1.-.8*uRoom;              /* the pane is breathed on: fewer, quieter beads */
+ float m=max(max(max(big.z,fine.z*.85),max(b.z,tr.z*.75)),eb.z*.8);
+ vec2 n=big.xy*big.z+fine.xy*fine.z*.7+b.xy*b.z+tr.xy*tr.z+eb.xy*eb.z;
  float fog=uFog*mix(.82,1.12,smoothstep(0.,1.,px.y/uRes.y))*(1.-trail*.9)*(1.-m*.7);
  vec3 clear=view(vUv,.6),milk=view(vUv,4.6)*.9+vec3(.11);
- vec3 col=mix(clear,milk,clamp(fog,0.,1.));
+ fog=mix(fog,.985,uRoom)*(1.-wr*.97);
+ milk=mix(milk,vec3(.86,.89,.885),.72*uRoom);       /* rooms: an even, breathed-on pane */
+ vec3 col=mix(clear,milk+vec3(.04)*uRoom,clamp(fog,0.,1.));
+ col=mix(col,mix(col*.62,vec3(.17,.2,.21),.45),wr*uRoom);   /* letters: a consistent depth wherever they are */
  /* a drop is a tiny lens: sharp, inverted view of what is behind it */
  vec2 ro=vec2(-n.x,n.y)*.045;
  vec3 drop=view(vUv+ro,.2)*1.06;
@@ -101,7 +107,7 @@ function uploadDrops(){
  if(trailDirty){gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,trailTex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,tc);trailDirty=false}
 }
-let photoIx=0,photoIm=null,shown='',showing={src:'',title:''};
+let room=0,roomT=0,writeTex,photoIx=0,photoIm=null,shown='',showing={src:'',title:''};
 let tx=0,ty=0,cx=0,cy=0,grav=0,gravT=0,checkAt=0,quality=1,slow=0,frames=0;
 const reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 function compile(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s}
@@ -146,7 +152,7 @@ function frame(t){
  /* adaptive resolution: if frames arrive late, draw fewer pixels (never below 55%) */
  if(last){frames++;if(t-last>80)slow++;if(frames>=60){if(slow>20&&quality>.56)quality*=.8;frames=0;slow=0}}
  last=t;
- const k=1-Math.exp(-dt*7);cx+=(tx-cx)*k;cy+=(ty-cy)*k;grav+=(gravT-grav)*(1-Math.exp(-dt*2));
+ const k=1-Math.exp(-dt*7);cx+=(tx-cx)*k;cy+=(ty-cy)*k;room+=(roomT-room)*(1-Math.exp(-dt*5));gl.uniform1f(uni.uRoom,room);grav+=(gravT-grav)*(1-Math.exp(-dt*2));
  const still=reduce();
  const off=[];DEPTH.forEach((d,i)=>{const k=photoIm&&i===0?.5:d;off.push(still?0:cx*k*.055,still?0:cy*k*.04)});
  gl.uniform2fv(uni.uOff,off);
@@ -172,7 +178,7 @@ async function init(rootEl,opts={}){
   gl.useProgram(prog);
   const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
   const loc=gl.getAttribLocation(prog,'aPos');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
-  for(const n of ['uRes','uCover','uGrav','uCenter','uGrade','uOff','uTime','uFog','uMove','uDrops'])uni[n]=gl.getUniformLocation(prog,n);
+  for(const n of ['uRes','uCover','uGrav','uCenter','uGrade','uOff','uTime','uFog','uMove','uDrops','uRoom'])uni[n]=gl.getUniformLocation(prog,n);
   for(let i=0;i<4;i++){const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
@@ -181,6 +187,9 @@ async function init(rootEl,opts={}){
   trailTex=gl.createTexture();gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,trailTex);
   for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,tc);gl.uniform1i(gl.getUniformLocation(prog,'uTrail'),4);
+  writeTex=gl.createTexture();gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,writeTex);
+  for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,empty);gl.uniform1i(gl.getUniformLocation(prog,'uWrite'),5);
   const pipe=root.querySelector('#pipe');root.insertBefore(canvas,pipe);
   try{const v=Number(localStorage.getItem(KEY));if(Number.isInteger(v))photoIx=((v%PHOTOS.length)+PHOTOS.length)%PHOTOS.length}catch{}
   await setPhase(phaseOf(new Date().getHours()),baseUrl);
@@ -200,5 +209,8 @@ function tilt(beta,gamma){
 /* one unlock = the next photograph (and the light re-checked against the clock) */
 function unlock(){if(!active)return;photoIx=(photoIx+1)%PHOTOS.length;try{localStorage.setItem(KEY,String(photoIx))}catch{}
  setPhase(phaseOf(new Date().getHours()),baseUrl).catch(()=>{})}
-window.TLPScene={init,tilt,unlock,active:()=>active,phase:()=>phase,setPhase:p=>setPhase(p,baseUrl,true),source:()=>showing.src,title:()=>showing.title};
+/* rooms: thicken the fog and show finger-writing from a mask canvas (white = cleared) */
+function setRoom(on){roomT=on?1:0;if(!on)setTimeout(()=>{if(roomT===0&&gl)writeMask(empty)},900)}
+function writeMask(c){if(!gl)return;gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,writeTex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c||empty)}
+window.TLPScene={room:setRoom,write:writeMask,init,tilt,unlock,active:()=>active,phase:()=>phase,setPhase:p=>setPhase(p,baseUrl,true),source:()=>showing.src,title:()=>showing.title};
 })();
