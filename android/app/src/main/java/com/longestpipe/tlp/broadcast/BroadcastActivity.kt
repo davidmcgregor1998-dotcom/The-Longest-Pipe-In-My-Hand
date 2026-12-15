@@ -145,10 +145,10 @@ class BroadcastActivity : ComponentActivity() {
         val seconds = Usage.READ_SECONDS[lvl]; val words = Usage.CODE_WORDS[lvl]
         val openAt = android.os.SystemClock.elapsedRealtime() + seconds * 1000L
         java.util.concurrent.Executors.newSingleThreadExecutor().execute {
-            val text = prayerText()
+            val (heading, text) = prayerText()
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
-                body.text = text
+                body.text = if (heading.isBlank()) text else "$heading\n\n$text"
                 val code = Usage.code(text, words, System.currentTimeMillis() / 1000) ?: Usage.code(FALLBACK[0], words, 1)!!
                 ask.text = "Type the $words words after “${code.first}”"
                 fun refresh() {
@@ -169,16 +169,26 @@ class BroadcastActivity : ComponentActivity() {
         }
     }
 
-    /** A text prayer from David's prayer folder, or a short public-domain one if there are none yet. */
-    private fun prayerText(): String {
+    /**
+     * A prayer long enough to type from: the Book of Prayers' texts and David's own text files,
+     * picked at random. Returns (who/what it is, the text).
+     */
+    private fun prayerText(): Pair<String, String> {
+        val pool = mutableListOf<() -> Pair<String, String>?>()
+        com.longestpipe.tlp.love.PrayerBook.summonable(this).filter { Usage.words(it.text).size >= 25 }.forEach { e ->
+            pool += { (listOf(e.title, e.author).filter { it.isNotBlank() }.joinToString(" — ")) to e.text }
+        }
         try {
-            val texts = com.longestpipe.tlp.love.Prayers.list(this).filter { it.kind == com.longestpipe.tlp.inspiration.Inspiration.Kind.TEXT }
-            if (texts.isNotEmpty()) {
-                val pick = texts[Math.floorMod(System.currentTimeMillis() / 60_000L, texts.size.toLong()).toInt()]
-                com.longestpipe.tlp.inspiration.Inspiration.readText(this, pick.uri, 20_000).trim().takeIf { Usage.words(it).size >= 14 }?.let { return it }
+            com.longestpipe.tlp.love.Prayers.list(this).filter { it.kind == com.longestpipe.tlp.inspiration.Inspiration.Kind.TEXT }.forEach { item ->
+                pool += {
+                    com.longestpipe.tlp.inspiration.Inspiration.readText(this, item.uri, 20_000).trim()
+                        .takeIf { Usage.words(it).size >= 25 }?.let { item.name.substringAfterLast('/').substringBeforeLast('.') to it }
+                }
             }
         } catch (_: Exception) { }
-        return FALLBACK[Math.floorMod(System.currentTimeMillis() / 60_000L, FALLBACK.size.toLong()).toInt()]
+        val rnd = java.util.Random()
+        repeat(6) { if (pool.isNotEmpty()) try { pool[rnd.nextInt(pool.size)]()?.let { return it } } catch (_: Exception) { } }
+        return "" to FALLBACK[rnd.nextInt(FALLBACK.size)]
     }
 
     private fun startSession() {

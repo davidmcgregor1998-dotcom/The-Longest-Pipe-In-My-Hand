@@ -39,3 +39,24 @@ class UsageTest {
         assertEquals(null, Usage.code("too short", 5, 0))
     }
 }
+
+class PrayerBookTest {
+    private val json = java.io.File("src/main/assets/prayers/longest_pipe_prayers.json").readText()
+
+    @Test fun bundledBookParsesAndOnlyTextEntriesCanBeSummoned() {
+        val all = com.longestpipe.tlp.love.PrayerBook.parse(json)
+        assertEquals(81, all.size)
+        val withText = all.filter { it.hasText }
+        assertTrue(withText.size >= 20)
+        assertTrue(all.first().title.isNotBlank())
+        // enough long ones for the Broadcast gate's codes
+        assertTrue(withText.count { Usage.words(it.text).size >= 25 } >= 8)
+    }
+
+    @Test fun pickNeverRepeatsTheLastOne() {
+        val l = listOf(1, 2, 3, 4)
+        val r = java.util.Random(7)
+        repeat(200) { val last = it % 4; assertTrue(com.longestpipe.tlp.love.PrayerBook.pick(l, last, r) != last) }
+        assertEquals(0, com.longestpipe.tlp.love.PrayerBook.pick(listOf(1), 0, r))
+    }
+}

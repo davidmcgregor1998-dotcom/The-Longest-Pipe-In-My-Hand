@@ -35,23 +35,64 @@ object Prayers {
     fun list(c: Context): List<Inspiration.Item> = folder(c)?.let { Inspiration.listTree(c, it) } ?: emptyList()
 }
 
+/** A Book of Prayers — Volume I (bundled from prayers/longest_pipe_prayers.json, PR #24). */
+data class BookEntry(
+    val id: String, val title: String, val author: String, val tradition: String, val kind: String,
+    val themes: List<String>, val text: String, val textStatus: String, val sourceUrl: String,
+    val favourite: Boolean, val visit: Boolean,
+) { val hasText get() = text.isNotBlank() }
+
+object PrayerBook {
+    const val ASSET = "prayers/longest_pipe_prayers.json"
+    @Volatile private var cache: List<BookEntry>? = null
+
+    fun parse(json: String): List<BookEntry> {
+        val arr = org.json.JSONObject(json).getJSONArray("entries")
+        fun org.json.JSONObject.s(k: String) = if (isNull(k)) "" else optString(k, "")
+        return (0 until arr.length()).map { i ->
+            val o = arr.getJSONObject(i)
+            val th = o.optJSONArray("themes")
+            BookEntry(o.s("id"), o.s("title"), o.s("author"), o.s("tradition"), o.s("kind"),
+                (0 until (th?.length() ?: 0)).map { th!!.getString(it) }, o.s("text").trim(), o.s("text_status"),
+                o.s("source_url"), o.optBoolean("favourite"), o.optBoolean("eligible_for_visitation"))
+        }
+    }
+
+    fun entries(c: Context): List<BookEntry> = cache ?: try {
+        parse(c.assets.open(ASSET).bufferedReader().use { it.readText() }).also { cache = it }
+    } catch (_: Exception) { emptyList() }
+
+    /** Only entries with text ever appear on their own (display rule: only_auto_show_entries_with_text). */
+    fun summonable(c: Context) = entries(c).filter { it.hasText && it.visit }
+
+    /** A different one each time: random, never the one shown last. */
+    fun <T> pick(list: List<T>, last: Int, rnd: java.util.Random = java.util.Random()): Int {
+        if (list.size <= 1) return 0
+        var i = rnd.nextInt(list.size - 1); if (i >= last && last >= 0) i++
+        return i
+    }
+}
+
 /**
- * Lists the prayer folder (texts, PDFs, images) and opens one full screen for reading. No hourly
- * rotation, no wallet: this is a place to go to, not something that comes to you.
+ * The Book of Prayers (bundled) and David's own prayer folder. The cross on the finial opens one
+ * prayer straight away, a different one each time; ANOTHER draws again. A place to go to:
+ * no streaks, no reminders.
  */
 class PrayersActivity : ComponentActivity() {
     private val io = Executors.newSingleThreadExecutor()
     private lateinit var col: LinearLayout
     private lateinit var scroll: ScrollView
     private var items: List<Inspiration.Item> = emptyList()
-    private var reading: Inspiration.Item? = null
+    private var book: List<BookEntry> = emptyList()
+    private var reading: Any? = null
+    private var oneOnly = false
 
     private val pickFolder = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
             try { Prayers.setFolder(this, uri) } catch (_: SecurityException) {
                 Toast.makeText(this, "COULD NOT KEEP ACCESS TO THAT FOLDER", Toast.LENGTH_LONG).show()
             }
-            loadList()
+            oneOnly = false; loadList()
         }
     }
 
@@ -70,32 +111,28 @@ class PrayersActivity : ComponentActivity() {
         loadList()
     }
 
-    /** From the cross on the finial: straight into one prayer (rotating), back goes home. */
-    private var oneOnly = false
-
-    private fun openOne() {
-        val pick = items.filter { it.kind == Inspiration.Kind.TEXT }.ifEmpty { items }
-        if (pick.isEmpty()) { fallback(); return }
-        open(pick[Math.floorMod(System.currentTimeMillis() / 60_000L, pick.size.toLong()).toInt()])
-        backToList.isEnabled = false // back from a single prayer goes straight home
-    }
-
-    /** No prayer folder yet: a short public-domain prayer, and the way to add his own. */
-    private fun fallback() {
-        reading = null
-        header("A PRAYER", "")
-        val f = com.longestpipe.tlp.broadcast.BroadcastActivity.FALLBACK
-        col.addView(TextView(this).apply {
-            text = f[Math.floorMod(System.currentTimeMillis() / 60_000L, f.size.toLong()).toInt()]
-            setTextColor(Ui.TEXT); typeface = Typeface.create("serif", Typeface.NORMAL)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f); setLineSpacing(0f, 1.45f)
-        })
-        col.addView(Ui.button(this, if (Prayers.folder(this) == null) "CHOOSE YOUR PRAYER FOLDER" else "ALL PRAYERS") {
-            oneOnly = false; if (Prayers.folder(this) == null) pickFolder.launch(null) else showList()
-        }.apply { setTextColor(Ui.DIM); setPadding(0, Ui.dp(context, 18f), 0, 0) })
-    }
-
     override fun onDestroy() { io.shutdownNow(); super.onDestroy() }
+
+    private fun loadList() {
+        reading = null; backToList.isEnabled = false
+        header("PRAYERS", "…")
+        io.execute {
+            val b = PrayerBook.entries(this)
+            val list = try { Prayers.list(this) } catch (_: Exception) { emptyList() }
+            runOnUiThread { if (!isDestroyed) { book = b; items = list; if (oneOnly) openOne() else showList() } }
+        }
+    }
+
+    /** One prayer: from the book's texts and his own text files together, never the last one shown. */
+    private fun openOne() {
+        val pool: List<Any> = PrayerBook.summonable(this) + items.filter { it.kind == Inspiration.Kind.TEXT }
+        if (pool.isEmpty()) { showList(); return }
+        val prefs = getSharedPreferences("tlp.love", MODE_PRIVATE)
+        val i = PrayerBook.pick(pool, prefs.getInt("prayer.last", -1))
+        prefs.edit().putInt("prayer.last", i).apply()
+        when (val x = pool[i]) { is BookEntry -> openEntry(x); is Inspiration.Item -> open(x) }
+        backToList.isEnabled = false
+    }
 
     private fun header(meta: String, title: String) {
         col.removeAllViews()
@@ -106,40 +143,68 @@ class PrayersActivity : ComponentActivity() {
         col.addView(Ui.text(this, title, 22f).apply { setPadding(0, 0, 0, Ui.dp(context, 10f)) })
     }
 
-    private fun loadList() {
-        reading = null; backToList.isEnabled = false
-        if (Prayers.folder(this) == null) {
-            if (oneOnly) { fallback(); return }
-            header("PRAYERS", "Choose your prayer folder")
-            col.addView(body("Pick a folder on this phone holding your prayers: text files (.txt, .md), PDFs or images. " +
-                "Only that folder is readable by the app, read-only; nothing leaves the phone. It's separate from the inspiration folder."))
-            col.addView(Ui.button(this, "CHOOSE FOLDER") { pickFolder.launch(null) }.apply { setTextColor(Ui.HIGHLIGHT) })
-            return
-        }
-        header("PRAYERS", "…")
-        io.execute {
-            val list = Prayers.list(this)
-            runOnUiThread { if (!isDestroyed) { items = list; if (oneOnly) openOne() else showList() } }
-        }
-    }
+    private fun section(s: String) = col.addView(Ui.text(this, s, 10f, Ui.HIGHLIGHT).apply {
+        letterSpacing = 0.12f; setPadding(0, Ui.dp(context, 18f), 0, Ui.dp(context, 4f))
+    })
 
     private fun showList() {
-        reading = null; backToList.isEnabled = false
-        header("PRAYERS · ${items.size}", "Prayers")
-        if (items.isEmpty()) {
-            col.addView(body("Nothing here yet. The folder is empty, has no .txt .md .pdf .jpg .png .webp files (up to two folders deep), or access was lost."))
+        reading = null; backToList.isEnabled = false; oneOnly = false
+        header("PRAYERS · ${book.size + items.size}", "Prayers")
+        col.addView(Ui.button(this, "✝ A PRAYER, ANY PRAYER") { oneOnly = true; openOne() }.apply { setTextColor(Ui.HIGHLIGHT) })
+        section("YOUR FOLDER")
+        if (Prayers.folder(this) == null) {
+            col.addView(body("Your own prayers — text files, PDFs or images in a folder on this phone. Read-only; nothing leaves the phone."))
+            col.addView(Ui.button(this, "CHOOSE FOLDER") { pickFolder.launch(null) })
+        } else {
+            if (items.isEmpty()) col.addView(body("Nothing found in the folder (.txt .md .pdf .jpg .png .webp, two folders deep), or access was lost."))
+            for (item in items) col.addView(Ui.button(this, item.name.substringBeforeLast('.')) { open(item) }.apply { textSize = 18f })
+            col.addView(Ui.button(this, "CHANGE FOLDER") { pickFolder.launch(Prayers.folder(this)) }.apply { setTextColor(Ui.DIM) })
         }
-        for (item in items) {
-            col.addView(Ui.button(this, item.name.substringBeforeLast('.')) { open(item) }.apply { textSize = 18f })
+        section("A BOOK OF PRAYERS · VOLUME I")
+        for (e in book) {
+            col.addView(Ui.button(this, if (e.hasText) e.title else "${e.title}  ↗") { openEntry(e) }.apply {
+                textSize = 17f; if (!e.hasText) setTextColor(Ui.DIM)
+            })
+            col.addView(Ui.text(this, listOf(e.author, e.tradition).filter { it.isNotBlank() }.joinToString(" · "), 11f, Ui.DIM).apply {
+                setPadding(0, 0, 0, Ui.dp(context, 8f))
+            })
         }
-        col.addView(Ui.button(this, "CHANGE FOLDER") { pickFolder.launch(Prayers.folder(this)) }.apply {
-            setTextColor(Ui.DIM); setPadding(0, Ui.dp(context, 16f), 0, 0)
-        })
         scroll.scrollTo(0, 0)
     }
 
+    private fun openEntry(e: BookEntry) {
+        reading = e; backToList.isEnabled = !oneOnly
+        header(listOf(e.tradition, e.kind).filter { it.isNotBlank() }.joinToString(" · ").uppercase(), e.title)
+        scroll.scrollTo(0, 0)
+        if (e.author.isNotBlank()) col.addView(Ui.text(this, e.author, 13f, Ui.DIM).apply { setPadding(0, 0, 0, Ui.dp(context, 14f)) })
+        if (e.hasText) {
+            col.addView(TextView(this).apply {
+                text = e.text
+                setTextColor(Ui.TEXT); typeface = Typeface.create("serif", Typeface.NORMAL)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f); setLineSpacing(0f, 1.45f)
+                setTextIsSelectable(true)
+            })
+        } else {
+            col.addView(body("Not reproduced here — it's someone's protected work. Read or hear it at the source."))
+        }
+        // say what this text is: KJV, a fresh rendering, an excerpt…
+        if (e.textStatus.isNotBlank()) col.addView(Ui.text(this, e.textStatus, 11f, Ui.DIM).apply {
+            setPadding(0, Ui.dp(context, 14f), 0, 0); setTypeface(typeface, Typeface.ITALIC)
+        })
+        if (e.sourceUrl.startsWith("http")) col.addView(Ui.button(this, if (e.hasText) "SOURCE ↗" else "READ IT AT THE SOURCE ↗") {
+            try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(e.sourceUrl))) } catch (_: ActivityNotFoundException) { }
+        }.apply { setTextColor(if (e.hasText) Ui.DIM else Ui.HIGHLIGHT) })
+        footer()
+    }
+
+    private fun footer() {
+        if (!oneOnly) return
+        col.addView(Ui.button(this, "ANOTHER") { openOne() }.apply { setTextColor(Ui.HIGHLIGHT); setPadding(0, Ui.dp(context, 22f), 0, 0) })
+        col.addView(Ui.button(this, "THE WHOLE BOOK") { showList() }.apply { setTextColor(Ui.DIM) })
+    }
+
     private fun open(item: Inspiration.Item) {
-        reading = item; backToList.isEnabled = true
+        reading = item; backToList.isEnabled = !oneOnly
         header(item.kind.name, item.name.substringAfterLast('/').substringBeforeLast('.'))
         scroll.scrollTo(0, 0)
         when (item.kind) {
@@ -153,6 +218,7 @@ class PrayersActivity : ComponentActivity() {
                         setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f); setLineSpacing(0f, 1.45f)
                         setTextIsSelectable(true)
                     })
+                    footer()
                 }
             }
             Inspiration.Kind.IMAGE -> {
