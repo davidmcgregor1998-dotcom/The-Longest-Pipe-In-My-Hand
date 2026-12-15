@@ -9,24 +9,32 @@
 'use strict';
 const LAYERS=['sky','far','mid','near'],DEPTH=[.12,.32,.58,1];
 const FOG={dawn:.5,day:.44,dusk:.37,night:.33};
+/* Daylight: real photographs (Shlumble, CC0, see WINDOW_V05.md), advanced once per unlock.
+   Dusk and night: the generated scenes, whose lights read as real bokeh. */
+const PHOTOS=[{src:'window-0.webp',centre:[.20,.50],title:'Mottistone Common — Shlumble (CC0)'},
+ {src:'window-1.webp',centre:[.395,.447],title:'Field at Newtown — Shlumble (CC0)'},
+ {src:'window-2.webp',centre:[.566,.526],title:'Looking down Skinners Hill — Shlumble (CC0)'}];
+const KEY='tlp.window.scene.v1';
+const GRADE={dawn:[1.04,.97,.98,.015],day:[1,1,1,0]};
+const usesPhoto=p=>p==='dawn'||p==='day';
 const phaseOf=h=>h>=5&&h<8?'dawn':h>=8&&h<16?'day':h>=16&&h<19?'dusk':'night';
 const VS=`#version 300 es
 in vec2 aPos;out vec2 vUv;void main(){vUv=aPos*.5+.5;gl_Position=vec4(aPos,0.,1.);}`;
 const FS=`#version 300 es
 precision highp float;
 uniform sampler2D uL0,uL1,uL2,uL3;
-uniform vec2 uRes,uCover,uGrav;uniform vec2 uOff[4];uniform float uTime,uFog,uMove;
+uniform vec2 uRes,uCover,uGrav,uCenter;uniform vec2 uOff[4];uniform float uTime,uFog,uMove;uniform vec4 uGrade;
 in vec2 vUv;out vec4 outColor;
 float h12(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 vec2 h22(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453);}
 vec4 tap(sampler2D s,vec2 uv,float lod){return textureLod(s,clamp(uv,.001,.999),lod);}
 vec3 view(vec2 uv,float lod){
- vec2 b=.5+(uv-.5)*uCover/1.3;
+ vec2 b=uCenter+(uv-.5)*uCover/1.3;
  vec3 c=tap(uL0,b+uOff[0],lod).rgb;vec4 l;
  l=tap(uL1,b+uOff[1],lod);c=c*(1.-l.a)+l.rgb;
  l=tap(uL2,b+uOff[2],lod);c=c*(1.-l.a)+l.rgb;
  l=tap(uL3,b+uOff[3],lod);c=c*(1.-l.a)+l.rgb;
- return c;}
+ return c*uGrade.rgb+uGrade.a;}
 /* still droplets: one per cell at most; returns (normal.xy, mask) */
 vec3 still(vec2 p,float cell,float fill){
  vec2 id=floor(p/cell),f=fract(p/cell)-.5,h=h22(id);
@@ -93,23 +101,43 @@ function uploadDrops(){
  if(trailDirty){gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,trailTex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,tc);trailDirty=false}
 }
+let photoIx=0,photoIm=null,shown='',showing={src:'',title:''};
 let tx=0,ty=0,cx=0,cy=0,grav=0,gravT=0,checkAt=0,quality=1,slow=0,frames=0;
 const reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 function compile(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s}
 function load(src){return new Promise((ok,no)=>{const im=new Image();im.decoding='async';im.onload=()=>ok(im);im.onerror=()=>no(new Error('missing '+src));im.src=src})}
-async function setPhase(p,base){
- if(p===phase)return;
- const ims=await Promise.all(LAYERS.map(l=>load(base+'land/'+p+'-'+l+'.webp')));
+function uploadLayer(i,src){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex[i]);
  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
- ims.forEach((im,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex[i]);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);gl.generateMipmap(gl.TEXTURE_2D)});
- phase=p;gl.uniform1f(uni.uFog,FOG[p]);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);gl.generateMipmap(gl.TEXTURE_2D)}
+const empty=(()=>{const c=document.createElement('canvas');c.width=c.height=1;return c})();
+async function setPhase(p,base,force){
+ const key=usesPhoto(p)?'photo'+photoIx:p;
+ if(key===shown&&!force){phase=p;gl.uniform1f(uni.uFog,FOG[p]);gl.uniform4fv(uni.uGrade,GRADE[p]||[1,1,1,0]);return}
+ if(usesPhoto(p)){
+  const ph=PHOTOS[photoIx];
+  try{photoIm=await load(base+ph.src);uploadLayer(0,photoIm);for(let i=1;i<4;i++)uploadLayer(i,empty);
+   shown=key;phase=p;showing={src:base+ph.src,title:ph.title};gl.uniform1f(uni.uFog,FOG[p]);gl.uniform4fv(uni.uGrade,GRADE[p]);frameView();return}
+  catch(e){p=p==='dawn'?'dawn':'day'}           /* photo missing: use the generated scene for this light */
+ }
+ const ims=await Promise.all(LAYERS.map(l=>load(base+'land/'+p+'-'+l+'.webp')));
+ ims.forEach((im,i)=>uploadLayer(i,im));photoIm=null;
+ shown=p;phase=p;showing={src:base+'land/'+p+'-flat.webp',title:'Window view, '+p};
+ gl.uniform1f(uni.uFog,FOG[p]);gl.uniform4fv(uni.uGrade,[1,1,1,0]);frameView();
+}
+/* where the image sits on the glass: generated layers fill 9:16; photos use their resting centre */
+function frameView(){
+ if(!gl)return;const w=canvas.clientWidth||1,h=canvas.clientHeight||1,va=w/h;
+ if(!photoIm){const ta=540/960;gl.uniform2f(uni.uCenter,.5,.5);gl.uniform2f(uni.uCover,va>ta?1:va/ta,va>ta?ta/va:1);return}
+ const pa=photoIm.naturalWidth/photoIm.naturalHeight,sy=1/1.25,sx=sy*va/pa,m=.035;
+ const c=PHOTOS[photoIx].centre;
+ const ccx=Math.max(sx/2+m,Math.min(1-sx/2-m,c[0])),ccy=Math.max(sy/2+m,Math.min(1-sy/2-m,c[1]));
+ gl.uniform2f(uni.uCenter,ccx,1-ccy);gl.uniform2f(uni.uCover,sx*1.3,sy*1.3);
 }
 function resize(){
  const dpr=Math.min(devicePixelRatio||1,1.5)*quality,w=Math.round(canvas.clientWidth*dpr),h=Math.round(canvas.clientHeight*dpr);
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}
  const va=w/h,ta=540/960;  /* cover-fit the 9:16 layers */
- gl.uniform2f(uni.uRes,w,h);gl.uniform2f(uni.uCover,va>ta?1:va/ta,va>ta?ta/va:1);
+ gl.uniform2f(uni.uRes,w,h);frameView();
 }
 function frame(t){
  raf=0;if(!running)return;
@@ -120,7 +148,7 @@ function frame(t){
  last=t;
  const k=1-Math.exp(-dt*7);cx+=(tx-cx)*k;cy+=(ty-cy)*k;grav+=(gravT-grav)*(1-Math.exp(-dt*2));
  const still=reduce();
- const off=[];DEPTH.forEach(d=>off.push(still?0:cx*d*.055,still?0:cy*d*.04));
+ const off=[];DEPTH.forEach((d,i)=>{const k=photoIm&&i===0?.5:d;off.push(still?0:cx*k*.055,still?0:cy*k*.04)});
  gl.uniform2fv(uni.uOff,off);
  const gx=still?0:Math.sin(grav),gy=Math.cos(grav);gl.uniform2f(uni.uGrav,gx,gy);
  if(!still)simulate(dt,gx,gy);
@@ -144,7 +172,7 @@ async function init(rootEl,opts={}){
   gl.useProgram(prog);
   const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
   const loc=gl.getAttribLocation(prog,'aPos');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
-  for(const n of ['uRes','uCover','uGrav','uOff','uTime','uFog','uMove','uDrops'])uni[n]=gl.getUniformLocation(prog,n);
+  for(const n of ['uRes','uCover','uGrav','uCenter','uGrade','uOff','uTime','uFog','uMove','uDrops'])uni[n]=gl.getUniformLocation(prog,n);
   for(let i=0;i<4;i++){const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
@@ -154,12 +182,12 @@ async function init(rootEl,opts={}){
   for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,tc);gl.uniform1i(gl.getUniformLocation(prog,'uTrail'),4);
   const pipe=root.querySelector('#pipe');root.insertBefore(canvas,pipe);
+  try{const v=Number(localStorage.getItem(KEY));if(Number.isInteger(v))photoIx=((v%PHOTOS.length)+PHOTOS.length)%PHOTOS.length}catch{}
   await setPhase(phaseOf(new Date().getHours()),baseUrl);
  }catch(e){canvas.remove();gl=null;return false}
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();stop();active=false;root.classList.remove('scene-gl')});
  active=true;root.classList.add('scene-gl');checkAt=performance.now()+15*60000;
  document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
- window.addEventListener('tlp:unlock',refreshPhase);
  start();return true;
 }
 /* beta/gamma as the page receives them (45 = resting centre). */
@@ -169,5 +197,8 @@ function tilt(beta,gamma){
  gravT=Math.max(-.7,Math.min(.7,gamma*Math.PI/180));
  return true;
 }
-window.TLPScene={init,tilt,active:()=>active,phase:()=>phase,setPhase:p=>setPhase(p,baseUrl)};
+/* one unlock = the next photograph (and the light re-checked against the clock) */
+function unlock(){if(!active)return;photoIx=(photoIx+1)%PHOTOS.length;try{localStorage.setItem(KEY,String(photoIx))}catch{}
+ setPhase(phaseOf(new Date().getHours()),baseUrl).catch(()=>{})}
+window.TLPScene={init,tilt,unlock,active:()=>active,phase:()=>phase,setPhase:p=>setPhase(p,baseUrl,true),source:()=>showing.src,title:()=>showing.title};
 })();
