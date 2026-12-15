@@ -41,7 +41,7 @@ object Inspiration {
     data class Item(val uri: Uri, val name: String, val kind: Kind, val mime: String)
 
     /** The item for the current period (one local hour). [date] is the period key, e.g. 2026-12-14T16. */
-    data class Today(val item: Item, val index: Int, val count: Int, val date: String)
+    data class Today(val item: Item, val index: Int, val count: Int, val date: String, val position: Long)
 
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -66,7 +66,7 @@ object Inspiration {
     /** Rotation period: one minute (David, 15 Dec). The period key names the minute. */
     fun todayString(): String = "m" + minuteNow()
     fun minuteNow(): Long = System.currentTimeMillis() / 60_000L
-    /** Skips last for the day, so a skip keeps the rotation one step ahead until midnight. */
+    /** The manual offset expires at local midnight. Keep the old preference keys for upgrades. */
     private fun dayString(): String = SimpleDateFormat("yyyy-MM-dd", Locale.UK).format(Date())
 
     // The folder listing is cached for a few minutes: walking the folder every minute is wasteful.
@@ -87,10 +87,12 @@ object Inspiration {
         return p.getInt("skips", 0)
     }
 
-    fun skip(c: Context) {
-        val date = dayString()
-        val n = skips(c, date) + 1
-        prefs(c).edit().putString("skipsDate", date).putInt("skips", n).apply()
+    /** Move from the open item, even if a minute rolled over while reading a poem. */
+    fun browse(c: Context, current: Today, direction: Int): Today? {
+        val minute = minuteNow()
+        val offset = DailyPick.browseOffset(current.position, minute, direction, current.count)
+        prefs(c).edit().putString("skipsDate", dayString()).putInt("skips", offset).apply()
+        return pick(c, minute, offset)
     }
 
     /** Lists the archive (blocking; call off the main thread). Empty if no folder or access was lost. */
@@ -142,12 +144,13 @@ object Inspiration {
     }
 
     /** This minute's item (blocking). */
-    fun today(c: Context): Today? {
+    fun today(c: Context): Today? = pick(c, minuteNow(), skips(c, dayString()))
+
+    private fun pick(c: Context, minute: Long, offset: Int): Today? {
         val items = listCached(c)
         if (items.isEmpty()) return null
-        val minute = minuteNow()
-        val i = DailyPick.rotation(items.map { it.name }, salt(c), minute, skips(c, dayString()))
-        return Today(items[i], i, items.size, "m$minute")
+        val i = DailyPick.rotation(items.map { it.name }, salt(c), minute, offset)
+        return Today(items[i], i, items.size, "m$minute", minute + offset)
     }
 
     fun readText(c: Context, uri: Uri, limit: Int = 200_000): String =
@@ -214,7 +217,7 @@ object Inspiration {
     }
 
     /**
-     * A small WebP for the home wallet, cached per day and skip. Returns the file
+     * A small WebP for the home wallet, cached by minute and rotation offset. Returns the file
      * name (served to the page as /local/<name>), or null if there's no archive.
      * Blocking; call off the main thread. File paths never reach the page.
      */

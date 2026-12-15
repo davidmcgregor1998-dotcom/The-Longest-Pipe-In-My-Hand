@@ -18,11 +18,12 @@ import java.util.concurrent.Executors
 /**
  * Opens today's inspiration item in full: an image fitted to the screen, the
  * complete text of a poem or note, or every page of a PDF (plus the system
- * viewer). SKIP shows the next item for the rest of today; CHANGE FOLDER picks
+ * viewer). Previous and Next follow the shuffled order. CHANGE FOLDER picks
  * a different archive. Nothing is required: Back just returns home.
  */
 class InspirationActivity : ComponentActivity() {
 
+    @Volatile private var current: Inspiration.Today? = null
     private val io = Executors.newSingleThreadExecutor()
     private lateinit var meta: TextView
     private lateinit var title: TextView
@@ -63,7 +64,9 @@ class InspirationActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    private fun load() {
+    private fun load(direction: Int = 0) {
+        val from = current
+        current = null
         content.removeAllViews(); actions.removeAllViews()
         if (Inspiration.folder(this) == null) {
             meta.text = "DAILY INSPIRATION"
@@ -76,7 +79,8 @@ class InspirationActivity : ComponentActivity() {
         meta.text = "LOADING…"
         title.text = ""
         io.execute {
-            val t = Inspiration.today(this)
+            val t = if (from == null || direction == 0) Inspiration.today(this)
+                    else Inspiration.browse(this, from, direction)
             runOnUiThread { if (!isDestroyed) show(t) }
         }
     }
@@ -90,6 +94,7 @@ class InspirationActivity : ComponentActivity() {
             actions.addView(Ui.button(this, "CHANGE FOLDER") { pickFolder.launch(null) }.apply { setTextColor(Ui.HIGHLIGHT) })
             return
         }
+        current = t
         meta.text = "THIS MINUTE · ${t.index + 1} OF ${t.count}"
         title.text = t.item.name.substringAfterLast('/').substringBeforeLast('.')
         when (t.item.kind) {
@@ -97,7 +102,17 @@ class InspirationActivity : ComponentActivity() {
             Inspiration.Kind.TEXT -> showText(t)
             Inspiration.Kind.PDF -> showPdf(t)
         }
-        actions.addView(Ui.button(this, "SKIP → NEXT ONE") { Inspiration.skip(this); load() })
+        if (t.count > 1) {
+            actions.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                fun add(label: String, step: Int) {
+                    val button = Ui.button(context, label) { load(step) }
+                    addView(button, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                }
+                add("← PREVIOUS", -1)
+                add("NEXT →", 1)
+            })
+        }
         actions.addView(Ui.button(this, "CHANGE FOLDER") { pickFolder.launch(Inspiration.folder(this)) })
     }
 
@@ -106,7 +121,7 @@ class InspirationActivity : ComponentActivity() {
         io.execute {
             val bmp = Inspiration.decodeImage(this, t.item.uri, maxOf(dm.widthPixels, dm.heightPixels))
             runOnUiThread {
-                if (isDestroyed) return@runOnUiThread
+                if (isDestroyed || current !== t) return@runOnUiThread
                 if (bmp == null) { content.addView(body("This image couldn't be opened.")); return@runOnUiThread }
                 content.addView(ImageView(this).apply {
                     setImageBitmap(bmp)
@@ -126,7 +141,7 @@ class InspirationActivity : ComponentActivity() {
         io.execute {
             val text = try { Inspiration.readText(this, t.item.uri) } catch (_: Exception) { "" }
             runOnUiThread {
-                if (isDestroyed) return@runOnUiThread
+                if (isDestroyed || current !== t) return@runOnUiThread
                 content.addView(TextView(this).apply {
                     this.text = text.ifBlank { "(empty)" }
                     setTextColor(Ui.TEXT)
@@ -145,17 +160,18 @@ class InspirationActivity : ComponentActivity() {
         io.execute {
             val pages = Inspiration.pdfPageCount(this, t.item.uri)
             for (i in 0 until minOf(pages, 40)) {
+                if (current !== t || Thread.currentThread().isInterrupted) break
                 val bmp = Inspiration.renderPdfPage(this, t.item.uri, i, width) ?: break
                 runOnUiThread {
-                    if (!isDestroyed) content.addView(ImageView(this).apply {
+                    if (!isDestroyed && current === t) content.addView(ImageView(this).apply {
                         setImageBitmap(bmp); adjustViewBounds = true
                         setPadding(0, 0, 0, Ui.dp(context, 6f))
                         setOnClickListener { viewer("Page ${i + 1}") { Inspiration.renderPdfPage(this@InspirationActivity, t.item.uri, i, minOf(width * 3, 3000)) } }
                     })
                 }
             }
-            if (pages > 40) runOnUiThread { if (!isDestroyed) content.addView(body("First 40 of $pages pages · open in the PDF viewer for the rest.")) }
-            if (pages == 0) runOnUiThread { if (!isDestroyed) content.addView(body("This PDF couldn't be rendered here.")) }
+            if (pages > 40) runOnUiThread { if (!isDestroyed && current === t) content.addView(body("First 40 of $pages pages · open in the PDF viewer for the rest.")) }
+            if (pages == 0) runOnUiThread { if (!isDestroyed && current === t) content.addView(body("This PDF couldn't be rendered here.")) }
         }
     }
 

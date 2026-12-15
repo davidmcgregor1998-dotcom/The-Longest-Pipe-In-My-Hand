@@ -48,4 +48,13 @@ class DailyPickTest {
         assertTrue(a != b)
         assertEquals(DailyPick.rotation(names, "alpha", 6), DailyPick.rotation(names, "alpha", 5, skips = 1))
     }
+
+    @Test fun browseUsesDisplayedItemEvenAcrossMinuteBoundaries() {
+        val names = listOf("a", "b", "c")
+        val before = DailyPick.browseOffset(0L, 4L, -1, names.size)
+        assertEquals(DailyPick.rotation(names, "s", 2), DailyPick.rotation(names, "s", 4, before))
+        val after = DailyPick.browseOffset(4L + before, 6L, 1, names.size)
+        assertEquals(DailyPick.rotation(names, "s", 0), DailyPick.rotation(names, "s", 6, after))
+        assertEquals(0, DailyPick.browseOffset(2, 3, -1, 1))
+    }
 }

@@ -6,6 +6,63 @@
 .tlp-join[data-join="topper-home"] img{aspect-ratio:795/42}
 .tlp-join[data-join="music-ornament"] img{aspect-ratio:795/44}
 .tlp-join[data-join="ornament-letters"] img{aspect-ratio:795/100}
-.tlp-join[data-join="letters-gyre"] img{aspect-ratio:795/116}
-.tlp-join[data-join="gyre-organ"] img{aspect-ratio:795/104}
+.tlp-join[data-join="letters-gyre"] img{aspect-ratio:795/332}
+.tlp-join[data-join="gyre-organ"] img{aspect-ratio:795/308}
 .tlp-join[data-join="organ-wire"] img{aspect-ratio:795/150}
+
+/* The cloth is part of three different photographs. Paint just the fabric
+   again above the original, sharing its coordinates and the same 120s cycle. */
+@keyframes tlp-dye {from{filter:hue-rotate(0deg)} to{filter:hue-rotate(360deg)}}
+@media (prefers-reduced-motion: no-preference) {
+ .tlp-topper::before, .tlp-v05 .tlp-body::before, .ornament-raster::before{
+   content:""; position:absolute; inset:0; z-index:1; pointer-events:none;
+   background:center/100% 100% no-repeat; animation:tlp-dye 120s linear infinite;
+ }
+ .tlp-topper::before{
+   background-image:url("assets/topper-v05.webp");
+   clip-path:polygon(32% 51%,40% 54%,49% 51%,49% 60%,47% 60%,56% 72%,56% 94%,50% 91%,46% 63%,44% 60%,39% 60%,34% 73%,32% 86%,24% 93%,23% 76%,31% 60%);
+ }
+ .tlp-v05 .tlp-body::before{
+   background-image:url("assets/housing-v05.webp");
+   clip-path:polygon(30% 46.9%,33% 46.9%,32% 74.5%,29.6% 75%,28.4% 80.9%,16% 78%,18% 65%,22% 55%,28% 48%,29% 49%,30% 50%,31% 49%);
+ }
+ .ornament-raster::before{
+   background-image:url("assets/ornament-v05.webp");
+   clip-path:polygon(35.8% 32%,41.2% 32%,44% 39%,46.1% 69.5%,29.9% 79.4%,27% 65%,14% 60%,20% 47%);
+ }
+}
+/* A continuous brushed metal insert over the lower pink vial. Keep the live cyan tube. */
+.tlp-v05 .tlp-body::after{
+ content:"";position:absolute;z-index:2;left:31.8%;top:64.6%;width:9.55%;height:17.4%;
+ background:url("assets/silver-inlay.svg") center/100% 100% no-repeat;pointer-events:none;
+}
+/* Two knots over different joints. Their tails hang into the next section.
+   They always ignore input and never change the control geometry. */
+.tlp-join{position:relative;overflow:visible;z-index:1}
+.tlp-join[data-join="music-ornament"]::after,
+.tlp-join[data-join="ornament-letters"]::after{
+ content:"";position:absolute;pointer-events:none;
+ background:url("assets/locks-v05.webp") no-repeat;background-size:200% 100%;
+}
+.tlp-join[data-join="music-ornament"]::after{
+ left:37.2%;width:40.5%;aspect-ratio: .79;top:-56%;background-position:right;
+}
+.tlp-join[data-join="ornament-letters"]::after{
+ left:26.3%;width:38%;aspect-ratio:.84;top:3%;background-position:left;
+}
+/* Ferrules cap the small changes in bore. Small overlaps hide fractional
+   raster gaps at non-integer display scales without moving any tap targets. */
+.tlp-join>img{transform:scaleY(1.015)}
+.tlp-join[data-join="topper-home"]::before,
+.tlp-join[data-join="ornament-letters"]::before,
+.tlp-join[data-join="music-ornament"]::before,.music-raster-set::before{
+ content:"";position:absolute;z-index:1;height:8px;pointer-events:none;
+ background:linear-gradient(90deg,#332e29,#696359 12%,#252321 31%,#494648 57%,#211f20 92%,#42332b);
+ border-block:1px solid #2d2421;border-radius:2px;
+}
+.tlp-join[data-join="topper-home"]::before{width:13.2%;left:34%;top:31%}
+.tlp-join[data-join="music-ornament"]::before{width:23%;left:39.5%;top:0}
+.tlp-join[data-join="ornament-letters"]::before{width:19%;left:42%;top:27%}
+.tlp-join::after{z-index:2}
+.music-raster-set{position:relative}
+.music-raster-set::before{width:12.4%;left:35.4%;top:-4px}

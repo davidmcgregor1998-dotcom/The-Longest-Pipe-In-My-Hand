@@ -2,17 +2,14 @@ package com.longestpipe.tlp.inspiration
 
 import java.security.MessageDigest
 
-/**
- * Today's item from an archive of [count] items, sorted by path.
- *
- * index = (SHA-256(salt + date) mod count + skips) mod count
- *
- * Same item for the whole period (now one local hour; the key is e.g. "2026-12-14T16"),
- * a different one next period, no network. The salt is random
- * per install, so the order is personal. Skip moves to the next item for the
- * rest of the day only.
- */
+/** Rotation for the wallet. The older daily index remains available for other callers. */
 object DailyPick {
+    fun browseOffset(position: Long, minute: Long, direction: Int, count: Int): Int {
+        require(direction == -1 || direction == 1)
+        require(count > 0)
+        return Math.floorMod(position + direction - minute, count.toLong()).toInt()
+    }
+
     /**
      * Rotation (15 Dec): one item a minute, stepping through a per-install shuffled order so every item
      * comes round once per cycle. [order] ranks each item by SHA-256(salt + name); [minute] is minutes

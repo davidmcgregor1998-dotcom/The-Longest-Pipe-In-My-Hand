@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 795 308">
+ <defs>
+  <linearGradient id="steel">
+   <stop stop-color="#4b3f39"/><stop offset=".09" stop-color="#938579"/><stop offset=".3" stop-color="#ddcec5"/><stop offset=".45" stop-color="#93867f"/><stop offset=".68" stop-color="white"/><stop offset=".76" stop-color="#bcafa4"/><stop offset="1" stop-color="#5a4b42"/>
+  </linearGradient>
+  <linearGradient id="code">
+   <stop stop-color="#1621f5"/><stop offset=".19" stop-color="#02fff2"/><stop offset=".25" stop-color="#212048"/><stop offset=".37" stop-color="#ff30ff"/><stop offset=".51" stop-color="#fff973"/><stop offset=".7" stop-color="white"/><stop offset=".79" stop-color="#8efda5"/><stop offset="1" stop-color="#035aff"/>
+  </linearGradient>
+  <pattern id="scan" width="10" height="8" patternUnits="userSpaceOnUse">
+   <rect width="10" height="3" fill="#120433" opacity=".55"/>
+  </pattern>
+  <path id="bridge" d="M279 34H417V63H433V88H462V116H477V135H539V145H452V167H421V191H443V207H468V229H484V276H303V241H333V221H299V207H263V182H238V165H192V155H286V139H323V125H344V105H309V82H279Z"/>
+  <path id="pix" d="M0-26H9V-9H26V0H9V9H0V26H-9V9H-26V0H-9V-9H0Z"/>
+ </defs>
+ <path fill="url(#steel)" d="M279 0H417V38H279Z"/>
+ <path fill="url(#steel)" d="M303 272H484V308H303Z"/>
+ <use href="#bridge" fill="url(#code)"/><use href="#bridge" fill="url(#scan)"/>
+ <g stroke="#181029" stroke-width="3" fill="url(#steel)"><path d="M268 17H427V39H268Z"/><path d="M294 271H493V293H294Z"/></g>
+ <g fill="none" stroke-width="3" stroke-linejoin="round">
+  <path d="M211 91L547 212L324 63L403 243Z" stroke="#54fdf9"/>
+  <path d="M209 94L545 215L322 66L401 246Z" stroke="#1013fa"/>
+ </g>
+ <g fill="#fff" stroke="#170ad3" stroke-width="3">
+  <use href="#pix" x="221" y="95"/><use href="#pix" x="555" y="216"/>
+  <use href="#pix" x="497" y="80" transform="translate(248 40) scale(.5)"/>
+ </g>
+ <path fill="#2213d7" d="M125 150H211V155H125ZM511 155H612V160H511ZM269 219H321V226H269Z"/>
+ <path fill="#efff1e" d="M475 97H551V104H475ZM160 168H256V174H160ZM576 129H590V143H576Z"/>
+</svg>
