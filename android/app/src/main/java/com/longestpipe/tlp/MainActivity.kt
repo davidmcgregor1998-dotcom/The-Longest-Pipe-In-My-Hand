@@ -150,6 +150,24 @@ class MainActivity : ComponentActivity() {
         pushNotices()
     }
 
+    /** Real icons of the installed listening apps, for the pump clips in the pub (images only). */
+    private fun pushMusicIcons() {
+        if (!pageReady) return
+        io.execute {
+            val out = org.json.JSONObject()
+            for (svc in com.longestpipe.tlp.apps.MusicService.entries) {
+                try {
+                    val d = packageManager.getApplicationIcon(svc.packageName)
+                    val bmp = android.graphics.Bitmap.createBitmap(128, 128, android.graphics.Bitmap.Config.ARGB_8888)
+                    val c = android.graphics.Canvas(bmp); d.setBounds(0, 0, 128, 128); d.draw(c)
+                    val bytes = java.io.ByteArrayOutputStream().also { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+                    out.put(svc.id, "data:image/png;base64," + android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP))
+                } catch (_: Exception) { /* not installed: the pump shows a plain badge */ }
+            }
+            runOnUiThread { if (pageReady) webView?.evaluateJavascript("window.TLPPub&&TLPPub.icons($out)", null) }
+        }
+    }
+
     /** Waiting notifications as bubbles in the home's glass tube: labels and counts only, never content. */
     private fun pushNotices() {
         if (!pageReady) return
@@ -264,6 +282,7 @@ class MainActivity : ComponentActivity() {
             updateSensors()
             refreshWallet()
             pushNotices()
+            pushMusicIcons()
             if (pendingUnlock && resumed) deliverUnlock()
         }
 

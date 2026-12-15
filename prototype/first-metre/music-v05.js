@@ -24,6 +24,7 @@ function chamber(body,mode,dispatch,openRoom,jump){
  }else if(mode==='Music'){
   item('Listening','listen',()=>openRoom('Listening'));
   item('Making','make',()=>openRoom('Making'));
+ }else if(window.TLPPub&&TLPPub.mount(body,services,dispatch,status)){return
  }else{
   for(const [id,name] of services)item(name,id,()=>{
    if(window.TLPCapabilities?.musicServices?.includes(id)&&dispatch('openMusicService',{service:id}))return;

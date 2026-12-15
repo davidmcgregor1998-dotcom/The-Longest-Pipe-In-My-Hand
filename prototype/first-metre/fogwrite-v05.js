@@ -8,7 +8,7 @@
 const css=`@font-face{font-family:TLPHand;src:url(fonts/caveat-latin-500-normal.woff2) format('woff2');font-weight:500;font-display:block}
 @font-face{font-family:TLPHand;src:url(fonts/caveat-latin-700-normal.woff2) format('woff2');font-weight:700;font-display:block}
 #pipe{transition:transform .55s cubic-bezier(.3,.7,.2,1),opacity .45s}
-.fog-room #pipe{transform:translateX(-62%) rotate(-4deg);opacity:0;pointer-events:none}
+.room-open #pipe{transform:translateX(-62%) rotate(-4deg);opacity:0;pointer-events:none}
 .fog-room .chamber{background:transparent;color:#1c2426;padding:10px 20px 28px;scrollbar-width:none}
 .fog-room .chamber::-webkit-scrollbar{display:none}
 .fog-room .chamber h1,.fog-room .chamber button,.fog-room .chamber .music-chamber-key span{color:transparent!important;text-shadow:none!important}
@@ -67,9 +67,10 @@ function draw(){
 }
 function schedule(){if(!raf)raf=requestAnimationFrame(draw)}
 function sync(){
- const isOpen=!room.hidden;
- if(isOpen===open){if(open){revealStart=performance.now();schedule()}return}
- open=isOpen;
+ const isOpen=!room.hidden,custom=isOpen&&!!room.querySelector('[data-fog="off"]'),fog=isOpen&&!custom;
+ root.classList.toggle('room-open',isOpen);               // the pipe steps aside for any room
+ if(fog===open){if(open){revealStart=performance.now();schedule()}return}
+ open=fog;
  const gl=!!window.TLPScene?.active();
  root.classList.toggle('fog-room',open);root.classList.toggle('fog-css',open&&!gl);
  if(gl)TLPScene.room(open);
@@ -82,7 +83,7 @@ function init(){
  document.fonts?.load('500 22px TLPHand').then(()=>{fontReady=true;if(open)schedule()}).catch(()=>{});
  document.fonts?.load('700 40px TLPHand').catch(()=>{});
  new MutationObserver(sync).observe(room,{attributes:true,attributeFilter:['hidden']});
- new MutationObserver(()=>{if(open){revealStart=performance.now();schedule()}}).observe(room.querySelector('#roomBody')||room,{childList:true,subtree:true,characterData:true});
+ new MutationObserver(()=>{sync();if(open){revealStart=performance.now();schedule()}}).observe(room.querySelector('#roomBody')||room,{childList:true,subtree:true,characterData:true});
  room.addEventListener('scroll',schedule,{passive:true});
  window.addEventListener('resize',schedule);
  sync();
