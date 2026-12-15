@@ -36,7 +36,7 @@
  content:"";position:absolute;z-index:2;left:31.8%;top:64.6%;width:9.55%;height:17.4%;
  background:url("assets/silver-inlay.svg") center/100% 100% no-repeat;pointer-events:none;
 }
-/* Two knots over different joints. Their tails hang into the next section.
+/* Two locks of hair tied around the metal with their own strands. Their tails hang into the next section.
    They always ignore input and never change the control geometry. */
 .tlp-join{position:relative;overflow:visible;z-index:1}
 .tlp-join[data-join="music-ornament"]::after,
@@ -45,24 +45,21 @@
  background:url("assets/locks-v05.webp") no-repeat;background-size:200% 100%;
 }
 .tlp-join[data-join="music-ornament"]::after{
- left:37.2%;width:40.5%;aspect-ratio: .79;top:-56%;background-position:right;
+ left:38.8%;width:32%;aspect-ratio:.64;top:-99%;background-position:right;
 }
 .tlp-join[data-join="ornament-letters"]::after{
- left:26.3%;width:38%;aspect-ratio:.84;top:3%;background-position:left;
+ left:34%;width:27.5%;aspect-ratio:.62;top:-7%;background-position:left;
 }
 /* Ferrules cap the small changes in bore. Small overlaps hide fractional
    raster gaps at non-integer display scales without moving any tap targets. */
 .tlp-join>img{transform:scaleY(1.015)}
 .tlp-join[data-join="topper-home"]::before,
-.tlp-join[data-join="ornament-letters"]::before,
-.tlp-join[data-join="music-ornament"]::before,.music-raster-set::before{
+.music-raster-set::before{
  content:"";position:absolute;z-index:1;height:8px;pointer-events:none;
  background:linear-gradient(90deg,#332e29,#696359 12%,#252321 31%,#494648 57%,#211f20 92%,#42332b);
  border-block:1px solid #2d2421;border-radius:2px;
 }
 .tlp-join[data-join="topper-home"]::before{width:13.2%;left:34%;top:31%}
-.tlp-join[data-join="music-ornament"]::before{width:23%;left:39.5%;top:0}
-.tlp-join[data-join="ornament-letters"]::before{width:19%;left:42%;top:27%}
 .tlp-join::after{z-index:2}
 .music-raster-set{position:relative}
 .music-raster-set::before{width:12.4%;left:35.4%;top:-4px}
