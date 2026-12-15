@@ -31,7 +31,7 @@ class FireField(val w: Int, val h: Int, seed: Int = 7) {
         val base = h * w - w
         for (x in 0 until w) {
             val edge = min(x, w - 1 - x).toFloat() / (w * 0.12f)           // slightly cooler at the far edges
-            val src = (MAX * (0.82f + 0.18f * lv) * min(1f, 0.55f + edge) + rnd.nextInt(-4, 4)).toInt()
+            val src = if (lv <= 0f) 0 else (MAX * (0.82f + 0.18f * lv) * min(1f, 0.55f + edge) + rnd.nextInt(-4, 4)).toInt()
             heat[base + x] = src.coerceIn(0, MAX)
         }
         val extraDecay = if (lv <= 0f) 1f else (1f - lv) * 0.42f
