@@ -1,0 +1,149 @@
+/* Window scene: a depth-layered landscape seen through wet glass (WebGL2).
+   - Four layers (sky, far, mid, near) shift by depth with tilt, eased every frame.
+   - Glass: milky condensation, still droplets that show the view inverted, and drops that slide
+     down (towards real "down" as the phone tilts), clearing trails through the fog.
+   - Light follows the clock: dawn, day, dusk, night; changes only on unlock or after 15 minutes.
+   - Falls back to the existing CSS landscape if WebGL2 is unavailable or the context is lost.
+   - Reduced motion: no parallax and no sliding drops. Pauses whenever the page is hidden. */
+(function(){
+'use strict';
+const LAYERS=['sky','far','mid','near'],DEPTH=[.12,.32,.58,1];
+const FOG={dawn:.62,day:.56,dusk:.46,night:.4};
+const phaseOf=h=>h>=5&&h<8?'dawn':h>=8&&h<16?'day':h>=16&&h<19?'dusk':'night';
+const VS=`#version 300 es
+in vec2 aPos;out vec2 vUv;void main(){vUv=aPos*.5+.5;gl_Position=vec4(aPos,0.,1.);}`;
+const FS=`#version 300 es
+precision highp float;
+uniform sampler2D uL0,uL1,uL2,uL3;
+uniform vec2 uRes,uCover,uGrav;uniform vec2 uOff[4];uniform float uTime,uFog,uMove;
+in vec2 vUv;out vec4 outColor;
+float h12(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+vec2 h22(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453);}
+vec4 tap(sampler2D s,vec2 uv,float lod){return textureLod(s,clamp(uv,.001,.999),lod);}
+vec3 view(vec2 uv,float lod){
+ vec2 b=.5+(uv-.5)*uCover/1.3;
+ vec3 c=tap(uL0,b+uOff[0],lod).rgb;vec4 l;
+ l=tap(uL1,b+uOff[1],lod);c=c*(1.-l.a)+l.rgb;
+ l=tap(uL2,b+uOff[2],lod);c=c*(1.-l.a)+l.rgb;
+ l=tap(uL3,b+uOff[3],lod);c=c*(1.-l.a)+l.rgb;
+ return c;}
+/* still droplets: one per cell at most; returns (normal.xy, mask) */
+vec3 still(vec2 p,float cell,float fill){
+ vec2 id=floor(p/cell),f=fract(p/cell)-.5,h=h22(id);
+ float r=mix(.13,.36,h.x*h.x);vec2 c=(h-.5)*(1.-2.*r);vec2 d=f-c;d.y*=1.12;
+ float k=length(d)/r,m=smoothstep(1.,.78,k)*step(1.-fill,h12(id+7.3));
+ return vec3(d/r*m,m);}
+/* sliding drops in columns; returns (normal.xy, mask, trail) */
+vec4 slide(vec2 q,float cw,float seed){
+ float col=floor(q.x/cw);float h=h12(vec2(col,seed));
+ if(h<.42)return vec4(0.);
+ float sp=mix(16.,52.,h12(vec2(col,seed+9.7)));
+ float per=(uRes.y+240.)/sp+mix(3.,11.,h12(vec2(col,seed+1.3)));
+ float lt=mod(uTime+h12(vec2(col,seed+5.5))*per,per);
+ float y=lt*sp-120.;
+ float wob=sin(y*.043+h*31.)*5.5;
+ float xw=(col+.5)*cw+wob;
+ float r=mix(3.6,7.,h12(vec2(col,seed+2.2)));
+ vec2 d=vec2(q.x-xw,(q.y-y)*.82);
+ float m=smoothstep(1.,.76,length(d)/r);
+ float above=y-q.y;float len=mix(90.,280.,h12(vec2(col,seed+4.4)));
+ float tx=q.x-((col+.5)*cw+sin(q.y*.043+h*31.)*5.5);
+ float trail=smoothstep(r*.95,r*.25,abs(tx))*step(0.,above)*smoothstep(len,0.,above);
+ return vec4(d/r*m,m,trail);}
+void main(){
+ vec2 px=vec2(vUv.x,1.-vUv.y)*uRes;              /* pixels, y down */
+ float a=atan(uGrav.x,uGrav.y);                   /* slide toward real down */
+ mat2 R=mat2(cos(a),-sin(a),sin(a),cos(a));
+ vec2 q=R*(px-uRes*.5)+uRes*.5;
+ vec4 s1=uMove>.5?slide(q,48.,3.1):vec4(0.),s2=uMove>.5?slide(q+vec2(23.,0.),73.,8.6):vec4(0.);
+ float trail=max(s1.w,s2.w);
+ vec3 big=still(px,15.,.55),fine=still(px+vec2(5.,9.),6.,.7);
+ vec3 tr=still(px+vec2(2.,1.),5.,.9)*trail;        /* beads left behind in trails */
+ fine*=(1.-trail);
+ float m=max(max(big.z,fine.z*.85),max(max(s1.z,s2.z),tr.z*.8));
+ vec2 n=big.xy*big.z+fine.xy*fine.z*.7+s1.xy*s1.z+s2.xy*s2.z+tr.xy*tr.z;
+ float fog=uFog*mix(.82,1.12,smoothstep(0.,1.,px.y/uRes.y))*(1.-trail*.88)*(1.-m*.7);
+ vec3 clear=view(vUv,.6),milk=view(vUv,4.6)*.9+vec3(.11);
+ vec3 col=mix(clear,milk,clamp(fog,0.,1.));
+ /* a drop is a tiny lens: sharp, inverted view of what is behind it */
+ vec2 ro=vec2(-n.x,n.y)*.045;
+ vec3 drop=view(vUv+ro,.2)*1.06;
+ drop*=1.-.28*smoothstep(.2,1.,n.y);              /* darker lower rim */
+ float spec=pow(max(dot(normalize(n+1e-4),normalize(vec2(-.55,-.8))),0.),7.)*smoothstep(.35,.9,length(n));
+ col=mix(col,drop,clamp(m,0.,1.))+spec*.5*m;
+ outColor=vec4(col,1.);}`;
+
+let gl,prog,canvas,root,uni={},tex=[],phase=null,raf=0,last=0,running=false,active=false;
+let tx=0,ty=0,cx=0,cy=0,grav=0,gravT=0,checkAt=0,quality=1,slow=0,frames=0;
+const reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function compile(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s}
+function load(src){return new Promise((ok,no)=>{const im=new Image();im.decoding='async';im.onload=()=>ok(im);im.onerror=()=>no(new Error('missing '+src));im.src=src})}
+async function setPhase(p,base){
+ if(p===phase)return;
+ const ims=await Promise.all(LAYERS.map(l=>load(base+'land/'+p+'-'+l+'.webp')));
+ gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+ ims.forEach((im,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex[i]);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);gl.generateMipmap(gl.TEXTURE_2D)});
+ phase=p;gl.uniform1f(uni.uFog,FOG[p]);
+}
+function resize(){
+ const dpr=Math.min(devicePixelRatio||1,1.5)*quality,w=Math.round(canvas.clientWidth*dpr),h=Math.round(canvas.clientHeight*dpr);
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}
+ const va=w/h,ta=540/960;  /* cover-fit the 9:16 layers */
+ gl.uniform2f(uni.uRes,w,h);gl.uniform2f(uni.uCover,va>ta?1:va/ta,va>ta?ta/va:1);
+}
+function frame(t){
+ raf=0;if(!running)return;
+ if(t-last<48){raf=requestAnimationFrame(frame);return}   /* ~20 fps is plenty for glass and kind to the battery */
+ const dt=Math.min(.1,(t-last)/1000);
+ /* adaptive resolution: if frames arrive late, draw fewer pixels (never below 55%) */
+ if(last){frames++;if(t-last>80)slow++;if(frames>=60){if(slow>20&&quality>.56)quality*=.8;frames=0;slow=0}}
+ last=t;
+ const k=1-Math.exp(-dt*7);cx+=(tx-cx)*k;cy+=(ty-cy)*k;grav+=(gravT-grav)*(1-Math.exp(-dt*2));
+ const still=reduce();
+ const off=[];DEPTH.forEach(d=>off.push(still?0:cx*d*.055,still?0:cy*d*.04));
+ gl.uniform2fv(uni.uOff,off);
+ gl.uniform2f(uni.uGrav,still?0:Math.sin(grav),Math.cos(grav));
+ gl.uniform1f(uni.uTime,t/1000);gl.uniform1f(uni.uMove,still?0:1);
+ resize();gl.drawArrays(gl.TRIANGLES,0,3);
+ if(t>checkAt){checkAt=t+15*60000;refreshPhase()}
+ raf=requestAnimationFrame(frame);
+}
+let baseUrl='assets/';
+function refreshPhase(){setPhase(phaseOf(new Date().getHours()),baseUrl).catch(()=>{})}
+function start(){if(active&&!running&&!document.hidden){running=true;last=0;raf=requestAnimationFrame(frame)}}
+function stop(){running=false;if(raf)cancelAnimationFrame(raf);raf=0}
+async function init(rootEl,opts={}){
+ root=rootEl;baseUrl=opts.base||'assets/';
+ canvas=document.createElement('canvas');canvas.id='scene';canvas.setAttribute('aria-hidden','true');
+ gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'low-power',preserveDrawingBuffer:false});
+ if(!gl)return false;
+ try{
+  prog=gl.createProgram();gl.attachShader(prog,compile(gl.VERTEX_SHADER,VS));gl.attachShader(prog,compile(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);
+  if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(prog));
+  gl.useProgram(prog);
+  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  const loc=gl.getAttribLocation(prog,'aPos');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+  for(const n of ['uRes','uCover','uGrav','uOff','uTime','uFog','uMove'])uni[n]=gl.getUniformLocation(prog,n);
+  for(let i=0;i<4;i++){const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+   gl.uniform1i(gl.getUniformLocation(prog,'uL'+i),i);tex.push(t)}
+  const pipe=root.querySelector('#pipe');root.insertBefore(canvas,pipe);
+  await setPhase(phaseOf(new Date().getHours()),baseUrl);
+ }catch(e){canvas.remove();gl=null;return false}
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();stop();active=false;root.classList.remove('scene-gl')});
+ active=true;root.classList.add('scene-gl');checkAt=performance.now()+15*60000;
+ document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
+ window.addEventListener('tlp:unlock',refreshPhase);
+ start();return true;
+}
+/* beta/gamma as the page receives them (45 = resting centre). */
+function tilt(beta,gamma){
+ if(!active||!Number.isFinite(beta)||!Number.isFinite(gamma))return false;
+ tx=Math.max(-1,Math.min(1,gamma/32));ty=Math.max(-1,Math.min(1,(beta-45)/40));
+ gravT=Math.max(-.6,Math.min(.6,-gamma*Math.PI/180));
+ return true;
+}
+window.TLPScene={init,tilt,active:()=>active,phase:()=>phase,setPhase:p=>setPhase(p,baseUrl)};
+})();

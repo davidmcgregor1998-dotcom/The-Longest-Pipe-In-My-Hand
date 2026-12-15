@@ -52,13 +52,74 @@ object OrientationMath {
 }
 
 /**
+ * Continuous tilt from the direction of gravity in screen coordinates (third row of the
+ * screen-remapped rotation matrix: world "up" seen from the phone). Unlike W3C Euler angles,
+ * nothing flips near upright: beta = atan2(up.y, up.z) (flat 0, upright 90, leaning back > 90),
+ * gamma = asin(-up.x) (right edge down positive, ±90). Near flat both equal the W3C values.
+ * Turning around the vertical axis (compass direction) is deliberately ignored.
+ */
+object GravityTilt {
+    fun of(r: FloatArray): Tilt {
+        require(r.size >= 9)
+        val ux = r[6].toDouble(); val uy = r[7].toDouble(); val uz = r[8].toDouble()
+        val beta = Math.toDegrees(atan2(uy, uz))
+        val gamma = Math.toDegrees(asin((-ux).coerceIn(-1.0, 1.0)))
+        return Tilt(beta.toFloat(), gamma.toFloat())
+    }
+}
+
+/** Keeps an angle continuous across the ±180° seam (phone tipped past face-down). */
+class Unwrap {
+    private var last = Float.NaN
+    private var offset = 0f
+    fun next(deg: Float): Float {
+        if (!last.isNaN()) {
+            val d = deg - last
+            if (d > 180f) offset -= 360f else if (d < -180f) offset += 360f
+        }
+        last = deg
+        return deg + offset
+    }
+    fun reset() { last = Float.NaN; offset = 0f }
+}
+
+/**
+ * One Euro filter (Casiez, Roussel & Vogel, CHI 2012): heavy smoothing while the hand is still,
+ * little lag when it moves. [minCutoff] Hz sets the resting smoothness, [beta] how quickly the
+ * cutoff opens with speed (deg/s).
+ */
+class OneEuro(private val minCutoff: Float = 0.8f, private val beta: Float = 0.015f, private val dCutoff: Float = 1.0f) {
+    private var x = Float.NaN
+    private var dx = 0f
+    private var lastNs = 0L
+
+    private fun alpha(cutoff: Float, dt: Float): Float {
+        val tau = 1f / (2f * PI.toFloat() * cutoff)
+        return 1f / (1f + tau / dt)
+    }
+
+    fun filter(timeNs: Long, value: Float): Float {
+        if (x.isNaN()) { x = value; lastNs = timeNs; return value }
+        val dt = ((timeNs - lastNs) / 1e9f).coerceIn(1e-4f, 0.5f)
+        lastNs = timeNs
+        val rawDx = (value - x) / dt
+        dx += alpha(dCutoff, dt) * (rawDx - dx)
+        val cutoff = minCutoff + beta * abs(dx)
+        x += alpha(cutoff, dt) * (value - x)
+        return x
+    }
+
+    fun reset() { x = Float.NaN; dx = 0f }
+}
+
+/**
  * Decides which samples are worth sending to the page: at most one per
  * [minIntervalNs], and only when the tilt moved by at least [minChangeDeg].
  * Keeps evaluateJavascript traffic low on the Jelly Star.
  */
 class TiltThrottle(
-    private val minIntervalNs: Long = 33_000_000L, // ~30 Hz
-    private val minChangeDeg: Float = 0.3f,
+    private val minIntervalNs: Long = 16_000_000L, // ~60 Hz; the page eases between samples
+    private val minChangeDeg: Float = 0.05f,
 ) {
     private var lastNs = Long.MIN_VALUE / 2
     private var last: Tilt? = null
@@ -93,8 +154,8 @@ class TiltThrottle(
  * reaches its own limits.
  */
 class TiltShaper(
-    private val gain: Float = 2.5f,
-    private val baselineSeconds: Float = 6f,
+    private val gain: Float = 1.6f,
+    private val baselineSeconds: Float = 10f,
     private val centreBeta: Float = 45f,
 ) {
     private var betaBase = Float.NaN

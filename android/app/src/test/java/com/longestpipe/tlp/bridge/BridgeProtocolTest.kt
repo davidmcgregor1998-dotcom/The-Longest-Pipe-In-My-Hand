@@ -88,6 +88,11 @@ class BridgeProtocolTest {
         rejected("""{"version":1,"type":"openEssential","payload":{"target":["camera"]}}""")
     }
 
+    @Test fun openNoticesTakesNoPayload() {
+        assertEquals(BridgeAction.OpenNotices, accepted("""{"version":1,"type":"openNotices","payload":{}}"""))
+        rejected("""{"version":1,"type":"openNotices","payload":{"package":"com.whatsapp"}}""")
+    }
+
     @Test fun openLoveClosedTargets() {
         for (t in listOf("breathe", "move", "glow", "prayers")) {
             assertEquals(BridgeAction.OpenLove(t), accepted("""{"version":1,"type":"openLove","payload":{"target":"$t"}}"""))

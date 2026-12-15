@@ -57,6 +57,7 @@ class ActionRouter(private val activity: Activity) {
             is BridgeAction.OpenMusicService ->
                 com.longestpipe.tlp.apps.MusicService.byId(action.service)
                     ?.let { com.longestpipe.tlp.apps.MusicServices.open(activity, it) } ?: note("UNAVAILABLE")
+            BridgeAction.OpenNotices -> activity.startActivity(Intent(activity, com.longestpipe.tlp.notices.NoticesActivity::class.java))
             is BridgeAction.OpenLove -> activity.startActivity(
                 when (action.target) {
                     "breathe" -> Intent(activity, com.longestpipe.tlp.love.BreathActivity::class.java)

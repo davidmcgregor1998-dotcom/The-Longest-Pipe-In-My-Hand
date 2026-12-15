@@ -146,6 +146,16 @@ class MainActivity : ComponentActivity() {
         if (pendingUnlock) deliverUnlock()
         refreshWallet() // the hour may have changed, or a skip happened
         scheduleHourly()
+        com.longestpipe.tlp.notices.NoticeListener.onChange = { if (resumed) pushNotices() }
+        pushNotices()
+    }
+
+    /** Waiting notifications as bubbles in the home's glass tube: labels and counts only, never content. */
+    private fun pushNotices() {
+        if (!pageReady) return
+        val allowed = com.longestpipe.tlp.notices.NoticeListener.allowed(this)
+        val json = if (allowed) com.longestpipe.tlp.notices.NoticeRules.pageJson(com.longestpipe.tlp.notices.NoticeListener.groups(this)) else "[]"
+        webView?.evaluateJavascript("window.TLPNotices&&TLPNotices.set($json,$allowed)", null)
     }
 
     // The archive item changes on the hour; refresh the wallet then if the home is in front.
@@ -162,6 +172,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         resumed = false
+        com.longestpipe.tlp.notices.NoticeListener.onChange = null
         // Gyre Lite and the organ must never play on after Home, an app switch or screen lock.
         webView?.evaluateJavascript("window.TLPHost&&TLPHost.stopInstruments()", null)
         snapshotPageStorage()
@@ -252,6 +263,7 @@ class MainActivity : ComponentActivity() {
             importPageNotes()
             updateSensors()
             refreshWallet()
+            pushNotices()
             if (pendingUnlock && resumed) deliverUnlock()
         }
 

@@ -7,7 +7,7 @@ import org.json.JSONTokener
 /**
  * Bridge contract v0 (README "Proposed bridge contract").
  *
- * Envelope: {"version":1,"type":"openApp|openEssential|openMusic|openMusicService|openLove|inspiration|capture|openArchive|assistant|broadcast","payload":{}}
+ * Envelope: {"version":1,"type":"openApp|openEssential|openMusic|openMusicService|openLove|openNotices|inspiration|capture|openArchive|assistant|broadcast","payload":{}}
  *
  * Every payload is untrusted. Parsing only ever yields one of the closed set of
  * actions below; nothing here can name a URL, intent, shell command or file path.
@@ -33,6 +33,8 @@ sealed interface BridgeAction {
     data class OpenMusicService(val service: String) : BridgeAction
     /** The L room: breathe, move, glow (crown-light meditation) or prayers. */
     data class OpenLove(val target: String) : BridgeAction
+    /** The notifications reader (explains notification access if it is off). Payload must be empty. */
+    data object OpenNotices : BridgeAction
 
     data object OpenArchive : BridgeAction
     data object Assistant : BridgeAction
@@ -90,6 +92,7 @@ object BridgeProtocol {
                 if (service in MUSIC_SERVICES && payload.length() == 1) ParseResult.Accepted(BridgeAction.OpenMusicService(service!!))
                 else reject("unsupported music service")
             }
+            "openNotices" -> if (payload.length() == 0) ParseResult.Accepted(BridgeAction.OpenNotices) else reject("openNotices takes no payload")
             "openLove" -> {
                 val target = payload.opt("target") as? String
                 if (target in LOVE_TARGETS && payload.length() == 1) ParseResult.Accepted(BridgeAction.OpenLove(target!!))

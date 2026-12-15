@@ -157,6 +157,10 @@ class AppsActivity : ComponentActivity() {
 
                 add(Row.Header("DAILY INSPIRATION · BROADCAST · MUSIC · ASSISTANT"))
                 val ctx = this@AppsActivity
+                val noticesOn = com.longestpipe.tlp.notices.NoticeListener.allowed(ctx)
+                add(Row.Action("NOTIFICATIONS AS BUBBLES ON HOME · ${if (noticesOn) "ON · READ THEM" else "OFF · SWITCH ON"}", highlight = noticesOn) {
+                    startActivity(android.content.Intent(ctx, com.longestpipe.tlp.notices.NoticesActivity::class.java))
+                })
                 add(Row.Action(if (com.longestpipe.tlp.inspiration.Inspiration.folder(ctx) == null) "CHOOSE INSPIRATION FOLDER" else "INSPIRATION · TODAY / CHANGE FOLDER") {
                     startActivity(android.content.Intent(ctx, com.longestpipe.tlp.inspiration.InspirationActivity::class.java))
                 })
