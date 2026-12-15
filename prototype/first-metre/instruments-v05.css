@@ -29,3 +29,6 @@
 #organ-section.raster-instrument .drum-pad[data-drum=snare]{top:76%}
 #organ-section.raster-instrument .drum-pad:before{background:none;border:0;box-shadow:none;inset:0;border-radius:8px}
 #organ-section.raster-instrument .drum-pad.playing:before{background:#15262e45;box-shadow:inset 0 2px 4px #24303670}
+
+#organ-section.raster-instrument .drum-pad[data-drum=kick]{top:76%}
+#organ-section.raster-instrument .drum-pad[data-drum=snare]{top:64.6%}
