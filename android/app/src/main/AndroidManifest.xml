@@ -153,6 +153,8 @@
             </intent-filter>
         </service>
 
+        <activity android:name=".SettingsActivity" android:exported="false"/>
+
         <activity
             android:name=".AppsActivity"
             android:exported="false"

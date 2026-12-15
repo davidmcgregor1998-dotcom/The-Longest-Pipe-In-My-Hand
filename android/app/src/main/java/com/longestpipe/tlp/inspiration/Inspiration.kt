@@ -48,6 +48,7 @@ object Inspiration {
     fun folder(c: Context): Uri? = prefs(c).getString("folder", null)?.let(Uri::parse)
 
     fun setFolder(c: Context, tree: Uri) {
+        forgetListing()
         c.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         // Release the previous folder's access so only one is ever held (unless the prayer folder uses it too).
         folder(c)?.takeIf { it != tree && it != com.longestpipe.tlp.love.Prayers.folder(c) }?.let {
@@ -62,8 +63,20 @@ object Inspiration {
         return p.getString("salt", null) ?: UUID.randomUUID().toString().also { p.edit().putString("salt", it).apply() }
     }
 
-    /** Rotation period: one local hour (design review on #15). Same item for the whole hour. */
-    fun todayString(): String = SimpleDateFormat("yyyy-MM-dd'T'HH", Locale.UK).format(Date())
+    /** Rotation period: one minute (David, 15 Dec). The period key names the minute. */
+    fun todayString(): String = "m" + minuteNow()
+    fun minuteNow(): Long = System.currentTimeMillis() / 60_000L
+    /** Skips last for the day, so a skip keeps the rotation one step ahead until midnight. */
+    private fun dayString(): String = SimpleDateFormat("yyyy-MM-dd", Locale.UK).format(Date())
+
+    // The folder listing is cached for a few minutes: walking the folder every minute is wasteful.
+    @Volatile private var cached: Pair<Long, List<Item>>? = null
+    private fun listCached(c: Context): List<Item> {
+        val now = System.currentTimeMillis()
+        cached?.let { (at, items) -> if (now - at < 5 * 60_000L) return items }
+        return list(c).also { cached = now to it }
+    }
+    fun forgetListing() { cached = null }
 
     private fun skips(c: Context, date: String): Int {
         val p = prefs(c)
@@ -75,7 +88,7 @@ object Inspiration {
     }
 
     fun skip(c: Context) {
-        val date = todayString()
+        val date = dayString()
         val n = skips(c, date) + 1
         prefs(c).edit().putString("skipsDate", date).putInt("skips", n).apply()
     }
@@ -128,13 +141,13 @@ object Inspiration {
         }
     }
 
-    /** This hour's item (blocking). */
+    /** This minute's item (blocking). */
     fun today(c: Context): Today? {
-        val items = list(c)
+        val items = listCached(c)
         if (items.isEmpty()) return null
-        val date = todayString()
-        val i = DailyPick.index(items.size, salt(c), date, skips(c, date))
-        return Today(items[i], i, items.size, date)
+        val minute = minuteNow()
+        val i = DailyPick.rotation(items.map { it.name }, salt(c), minute, skips(c, dayString()))
+        return Today(items[i], i, items.size, "m$minute")
     }
 
     fun readText(c: Context, uri: Uri, limit: Int = 200_000): String =
@@ -207,7 +220,7 @@ object Inspiration {
      */
     fun preview(c: Context): String? {
         val t = today(c) ?: return null
-        val name = "wallet-${t.date}-${skips(c, t.date)}-${t.index}.webp"
+        val name = "wallet-${t.date}-${skips(c, dayString())}-${t.index}.webp"
         val file = File(previewDir(c), name)
         if (file.isFile && file.length() > 0) return name
         val bmp = when (t.item.kind) {

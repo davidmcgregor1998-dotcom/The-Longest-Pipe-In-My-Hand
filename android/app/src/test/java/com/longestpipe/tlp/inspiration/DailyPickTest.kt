@@ -33,4 +33,19 @@ class DailyPickTest {
             assertTrue(i in 0 until n)
         }
     }
+
+    @Test fun rotationShowsEveryItemOncePerCycle() {
+        val names = (1..37).map { "pic-$it.jpg" }
+        val seen = (0L until 37L).map { DailyPick.rotation(names, "salt", 1_000_000L + it) }
+        assertEquals(37, seen.toSet().size)
+        assertEquals(seen[0], DailyPick.rotation(names, "salt", 1_000_037L)) // next cycle starts again
+    }
+
+    @Test fun rotationIsPersonalAndSkipsMoveOn() {
+        val names = (1..20).map { "p$it" }
+        val a = (0L until 20L).map { DailyPick.rotation(names, "alpha", it) }
+        val b = (0L until 20L).map { DailyPick.rotation(names, "beta", it) }
+        assertTrue(a != b)
+        assertEquals(DailyPick.rotation(names, "alpha", 6), DailyPick.rotation(names, "alpha", 5, skips = 1))
+    }
 }

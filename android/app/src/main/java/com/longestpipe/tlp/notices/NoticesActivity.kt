@@ -53,7 +53,20 @@ class NoticesActivity : ComponentActivity() {
                 "The app keeps nothing and sends nothing; you can switch it off again in the same setting.", 15f).apply {
                 setLineSpacing(0f, 1.3f); setPadding(0, Ui.dp(context, 8f), 0, Ui.dp(context, 8f))
             })
-            col.addView(Ui.button(this, "OPEN NOTIFICATION ACCESS") { openAccess() }.apply { setTextColor(Ui.HIGHLIGHT) })
+            col.addView(Ui.button(this, "1 · OPEN NOTIFICATION ACCESS") { openAccess() }.apply { setTextColor(Ui.HIGHLIGHT) })
+            col.addView(Ui.text(this,
+                "Switch greyed out, or \"Restricted setting\"? Android blocks this for apps installed outside the Play Store " +
+                "until you allow it once:\n\n" +
+                "• Tap the greyed switch once (Android then says it's restricted).\n" +
+                "• Open TLP's App info below, tap ⋮ (top right) → Allow restricted settings, and confirm.\n" +
+                "• Come back here and open notification access again: the switch now works.", 14f, Ui.DIM).apply {
+                setLineSpacing(0f, 1.3f); setPadding(0, Ui.dp(context, 14f), 0, Ui.dp(context, 6f))
+            })
+            col.addView(Ui.button(this, "2 · OPEN TLP APP INFO") {
+                try {
+                    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$packageName")))
+                } catch (_: ActivityNotFoundException) { }
+            }.apply { setTextColor(Ui.HIGHLIGHT) })
             return
         }
         val list = NoticeListener.active()

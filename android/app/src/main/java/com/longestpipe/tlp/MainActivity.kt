@@ -158,7 +158,7 @@ class MainActivity : ComponentActivity() {
         webView?.evaluateJavascript("window.TLPNotices&&TLPNotices.set($json,$allowed)", null)
     }
 
-    // The archive item changes on the hour; refresh the wallet then if the home is in front.
+    // The archive item changes each minute; refresh the wallet then if the home is in front.
     private val ui = android.os.Handler(android.os.Looper.getMainLooper())
     private val hourly = Runnable { if (resumed) { refreshWallet(); scheduleHourly() } }
     private val healthy = Runnable { if (webView != null && pageReady) CrashGuard.markHealthy(this) }
@@ -166,7 +166,7 @@ class MainActivity : ComponentActivity() {
     private fun scheduleHourly() {
         ui.removeCallbacks(hourly)
         val now = System.currentTimeMillis()
-        val next = (now / 3_600_000L + 1) * 3_600_000L + 2_000L
+        val next = (now / 60_000L + 1) * 60_000L + 500L   // the wallet turns over each minute
         ui.postDelayed(hourly, next - now)
     }
 
