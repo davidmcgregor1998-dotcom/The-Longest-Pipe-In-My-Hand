@@ -174,8 +174,11 @@ async function drum(kind,el){
  if(!prepare('organ')||!await audio('organ'))return;
  const t=ctx.currentTime,env=ctx.createGain();env.connect(master);env.gain.value=.0001;
  if(kind==='kick'){
-  const o=track(ctx.createOscillator());o.type='sine';o.frequency.setValueAtTime(145,t);o.frequency.exponentialRampToValueAtTime(44,t+.12);
+  const o=track(ctx.createOscillator());o.type='sine';o.frequency.setValueAtTime(190,t);o.frequency.exponentialRampToValueAtTime(44,t+.09);
   env.gain.setValueAtTime(.66,t);env.gain.exponentialRampToValueAtTime(.0001,t+.28);o.connect(env);o.start(t);o.stop(t+.3);
+  // Short filtered beater transient, independent of the low body.
+  const count=Math.ceil(ctx.sampleRate*.026),buf=ctx.createBuffer(1,count,ctx.sampleRate),samples=buf.getChannelData(0);for(let i=0;i<count;i++)samples[i]=Math.random()*2-1;
+  const click=track(ctx.createBufferSource()),hp=ctx.createBiquadFilter(),cg=ctx.createGain();click.buffer=buf;hp.type='highpass';hp.frequency.value=2100;cg.gain.setValueAtTime(.23,t);cg.gain.exponentialRampToValueAtTime(.0001,t+.024);click.connect(hp).connect(cg).connect(master);click.start(t);click.stop(t+.026);
  }else{
   const length=Math.ceil(ctx.sampleRate*.20),buffer=ctx.createBuffer(1,length,ctx.sampleRate),arr=buffer.getChannelData(0);for(let i=0;i<length;i++)arr[i]=Math.random()*2-1;
   const noise=track(ctx.createBufferSource()),hp=ctx.createBiquadFilter();noise.buffer=buffer;hp.type='highpass';hp.frequency.value=1100;noise.connect(hp).connect(env);env.gain.setValueAtTime(.43,t);env.gain.exponentialRampToValueAtTime(.0001,t+.18);noise.start(t);noise.stop(t+.2);
