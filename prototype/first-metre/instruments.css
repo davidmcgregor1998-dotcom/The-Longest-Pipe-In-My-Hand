@@ -57,3 +57,8 @@
 #organ-section .drum-pad{left:65%;width:28%;height:10.5%;touch-action:none}
 #organ-section .drum-pad[data-drum=kick]{top:59%}
 #organ-section .drum-pad[data-drum=snare]{top:70.5%}
+
+#organ-section .drum-pad[data-drum=kick]{top:70.5%}
+#organ-section .drum-pad[data-drum=snare]{top:59%}
+#organ-section .drum-pad[data-drum=kick]::before{border-radius:7px 15px 6px 13px;background:linear-gradient(132deg,#e1f2ef,#bad9df 57%,#7aabb6)}
+#organ-section .drum-pad[data-drum=snare]::before{border-radius:34% 25% 29% 35%;background:radial-gradient(ellipse at 37% 23%,#f3d3d9,#d0a2b1 57%,#ac8197 88%)}
