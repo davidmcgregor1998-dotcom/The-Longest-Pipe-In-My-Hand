@@ -91,15 +91,45 @@ function browserMotion(e){
  gyreMotion(sign*(ca*sb*cc-sa*cb*sc)*Math.PI,sign*(ca*cb*sc+sa*sb*cc)*Math.PI,sign*(sa*cb*cc+ca*sb*sc)*Math.PI);
 }
 function browserAccel(e){if(window.TLPNative?.dispatch)return;const a=e.accelerationIncludingGravity;if(a&&[a.x,a.y,a.z].every(Number.isFinite))gyreAccel(Math.hypot(a.x,a.y,a.z)/9.80665)}
+/* Mellotron-style flute: every key is its own strip of tape. Fixed per-key detune, shared wow and
+   flutter, breathy attack settling to hiss, gentle tape saturation, band-limited, and the tape runs
+   out after about 8 seconds. Voice shape {a,b,env,el} is unchanged, so glide and release still work. */
+let tapeKit=null;
+function kit(){
+ if(tapeKit&&tapeKit.ctx===ctx)return tapeKit;
+ const real=new Float32Array([0,1,.38,.16,.07,.03]),imag=new Float32Array(real.length);
+ const wave=ctx.createPeriodicWave(real,imag);
+ const n=ctx.sampleRate*2,buf=ctx.createBuffer(1,n,ctx.sampleRate),d=buf.getChannelData(0);let q=1;for(let i=0;i<n;i++){q=(q*16807)%2147483647;d[i]=q/1073741823.5-1}
+ const curve=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;curve[i]=Math.tanh(1.6*x)/Math.tanh(1.6)}
+ return tapeKit={ctx,wave,noise:buf,curve};
+}
+function keyDetune(midi){const x=Math.sin(midi*12.9898)*43758.5453;return ((x-Math.floor(x))-.5)*12}
 function tone(id,midi,el,short=false){
- if(!ctx)return;const t=ctx.currentTime,f=hz(midi),env=ctx.createGain();env.gain.value=.0001;env.connect(master);
- const a=track(ctx.createOscillator()),b=track(ctx.createOscillator()),bGain=ctx.createGain();a.type='triangle';b.type='sine';a.frequency.value=f;b.frequency.value=f*2;bGain.gain.value=.15;a.connect(env);b.connect(bGain).connect(env);a.start(t);b.start(t);env.gain.setTargetAtTime(.19,t,.014);
- const v={a,b,env,el};voices.set(id,v);el.classList.add('playing');
- if(short){env.gain.setTargetAtTime(.0001,t+.13,.04);stopNode(a,t+.40);stopNode(b,t+.40);voices.delete(id);setTimeout(()=>{if(![...voices.values()].some(x=>x.el===el))el.classList.remove('playing')},160)}
+ if(!ctx)return;const k=kit(),t=ctx.currentTime,f=hz(midi);
+ const env=ctx.createGain();env.gain.value=.0001;
+ const sat=ctx.createWaveShaper();sat.curve=k.curve;
+ const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=5200;lp.Q.value=.4;
+ const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=140;
+ env.connect(sat).connect(lp).connect(hp).connect(master);
+ const a=track(ctx.createOscillator());a.setPeriodicWave(k.wave);a.frequency.value=f;
+ const b=track(ctx.createOscillator()),bGain=ctx.createGain();b.type='sine';b.frequency.value=f*2;bGain.gain.value=.05;
+ const det=keyDetune(midi);a.detune.value=det;b.detune.value=det;
+ const wow=track(ctx.createOscillator()),wowG=ctx.createGain();wow.frequency.value=.55+Math.random()*.2;wowG.gain.value=8;
+ const flut=track(ctx.createOscillator()),flutG=ctx.createGain();flut.frequency.value=7+Math.random()*2;flutG.gain.value=2.6;
+ for(const [o,g] of [[wow,wowG],[flut,flutG]]){o.connect(g);g.connect(a.detune);g.connect(b.detune)}
+ const nz=track(ctx.createBufferSource());nz.buffer=k.noise;nz.loop=true;nz.playbackRate.value=.9+Math.random()*.2;
+ const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=Math.min(6000,f*3);bp.Q.value=1.2;
+ const nG=ctx.createGain();nG.gain.setValueAtTime(0,t);nG.gain.linearRampToValueAtTime(.18,t+.03);nG.gain.setTargetAtTime(.07,t+.05,.12);
+ nz.connect(bp).connect(nG).connect(env);
+ a.connect(env);b.connect(bGain).connect(env);
+ env.gain.setTargetAtTime(.17,t,.035);env.gain.setTargetAtTime(.19,t+.25,.6);env.gain.setTargetAtTime(.0001,t+7.6,.25);
+ const nodes=[a,b,wow,flut,nz];nodes.forEach(n=>n.start(t));nodes.forEach(n=>stopNode(n,t+8.6));
+ const v={a,b,env,el,extra:[wow,flut,nz]};voices.set(id,v);el.classList.add('playing');
+ if(short){env.gain.cancelScheduledValues(t+.12);env.gain.setTargetAtTime(.0001,t+.14,.05);nodes.forEach(n=>stopNode(n,t+.5));voices.delete(id);setTimeout(()=>{if(![...voices.values()].some(x=>x.el===el))el.classList.remove('playing')},180)}
 }
 function release(id){
  const v=voices.get(id);if(!v||!ctx)return;voices.delete(id);const t=ctx.currentTime;
- setParam(v.env.gain,.0001,t,.045);stopNode(v.a,t+.28);stopNode(v.b,t+.28);
+ setParam(v.env.gain,.0001,t,.06);[v.a,v.b,...(v.extra||[])].forEach(n=>stopNode(n,t+.4));
  if(![...voices.values()].some(x=>x.el===v.el))v.el.classList.remove('playing')
 }
 /* Continuous pitch glide: each finger keeps its oscillator pair and envelope
