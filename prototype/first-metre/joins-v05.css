@@ -1,0 +1,11 @@
+/* Real raster joins matched to the 795px-wide artwork endpoints. No hit targets. */
+.tlp-join[hidden],.tlp-topper[hidden]{display:none!important}
+.tlp-join,.tlp-topper{display:block;width:100%;position:relative;pointer-events:none;overflow:hidden;line-height:0}
+.tlp-join img,.tlp-topper img{display:block;width:100%;height:auto;pointer-events:none}
+.tlp-topper img{aspect-ratio:795/523}
+.tlp-join[data-join="topper-home"] img{aspect-ratio:795/42}
+.tlp-join[data-join="music-ornament"] img{aspect-ratio:795/44}
+.tlp-join[data-join="ornament-letters"] img{aspect-ratio:795/100}
+.tlp-join[data-join="letters-gyre"] img{aspect-ratio:795/116}
+.tlp-join[data-join="gyre-organ"] img{aspect-ratio:795/104}
+.tlp-join[data-join="organ-wire"] img{aspect-ratio:795/150}
