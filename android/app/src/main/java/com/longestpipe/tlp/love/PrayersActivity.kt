@@ -88,8 +88,8 @@ object PrayerBook {
     /** Copy a chosen .xlsx in as the whole book. Returns the number of entries, 0 if unreadable (old edition kept). */
     fun import(c: Context, uri: Uri): Int {
         val bytes = c.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return 0
-        val n = try { PrayerSheet.parse(bytes.inputStream()).size } catch (_: Exception) { 0 }
-        if (n == 0) return 0
+        val n = PrayerSheet.parse(bytes.inputStream()).size
+        if (n == 0) throw IllegalArgumentException("no sheet with ID and Prayer / text columns")
         val f = imported(c); f.parentFile?.mkdirs()
         val tmp = java.io.File(f.parentFile, "edition.tmp"); tmp.writeBytes(bytes)
         if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }
@@ -143,10 +143,11 @@ class PrayersActivity : ComponentActivity() {
         if (uri != null) {
             header("PRAYERS", "Importing…")
             io.execute {
-                val n = try { PrayerBook.import(this, uri) } catch (_: Exception) { 0 }
+                var why = ""
+                val n = try { PrayerBook.import(this, uri) } catch (e: Throwable) { why = e.message ?: e.javaClass.simpleName; 0 }
                 runOnUiThread {
                     if (isDestroyed) return@runOnUiThread
-                    Toast.makeText(this, if (n > 0) "PRAYER BOOK REPLACED · $n ENTRIES" else "COULDN'T READ THAT SPREADSHEET · OLD BOOK KEPT", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, if (n > 0) "PRAYER BOOK REPLACED · $n ENTRIES" else "COULDN'T READ THAT SPREADSHEET ($why) · OLD BOOK KEPT", Toast.LENGTH_LONG).show()
                     oneOnly = false; loadList()
                 }
             }
