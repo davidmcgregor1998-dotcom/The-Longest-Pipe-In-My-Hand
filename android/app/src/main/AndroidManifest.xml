@@ -16,10 +16,6 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
-        <!-- Spoken prompts in MOVE / GLOW use the phone's own text-to-speech engine -->
-        <intent>
-            <action android:name="android.intent.action.TTS_SERVICE" />
-        </intent>
         <!-- Listening chamber allowlist (MusicService) -->
         <package android:name="com.spotify.music" />
         <package android:name="com.bandcamp.android" />

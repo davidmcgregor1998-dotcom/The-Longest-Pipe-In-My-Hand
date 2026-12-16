@@ -6,7 +6,9 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.speech.tts.TextToSpeech
+import android.media.AudioAttributes
+import android.media.MediaPlayer
+import android.widget.Toast
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.WindowManager
@@ -15,23 +17,23 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import com.longestpipe.tlp.Ui
-import java.util.Locale
+import java.io.IOException
 
 /**
  * A timed sequence of prompts: MOVE (gentle somatic movement) or GLOW (crown-light meditation).
- * Each new prompt gets one soft pulse and, with VOICE on, is spoken by the phone's own text-to-speech
- * (offline where the phone has a voice installed). PAUSE, SKIP and END; stops if the app leaves the
- * screen. Nothing is recorded or sent anywhere.
+ * Each prompt gets a pulse and an optional offline reading. The routine clock owns the
+ * schedule, so changing narrator or letting a clip finish never advances a prompt.
  */
-class GuidedActivity : ComponentActivity(), TextToSpeech.OnInitListener {
+class GuidedActivity : ComponentActivity() {
     private val prefs by lazy { getSharedPreferences("tlp.love", Context.MODE_PRIVATE) }
     private val haptics by lazy { Haptics(this) }
     private val ui = Handler(Looper.getMainLooper())
     private lateinit var routine: Guided
 
-    private var tts: TextToSpeech? = null
-    private var ttsReady = false
-    private var voice = true
+    private var player: MediaPlayer? = null
+    private var voice = GuideVoice.EMMA
+    private var previewButton: TextView? = null
+    private var deferredCue = false
 
     private var running = false
     private var paused = false
@@ -46,27 +48,56 @@ class GuidedActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         routine = Guided.byId(intent.getStringExtra(EXTRA_ROUTINE)) ?: run { finish(); return }
-        voice = prefs.getBoolean("voice.${routine.id}", true)
-        tts = TextToSpeech(this, this)
+        voice = GuideVoice.selected(
+            prefs.getBoolean("voice.${routine.id}", true),
+            prefs.getString("reader.${routine.id}", null)
+        )
         showSetup()
     }
 
-    override fun onInit(status: Int) {
-        val t = tts ?: return
-        ttsReady = status == TextToSpeech.SUCCESS &&
-            t.setLanguage(Locale.UK).let { it != TextToSpeech.LANG_MISSING_DATA && it != TextToSpeech.LANG_NOT_SUPPORTED }
-        if (ttsReady) { t.setSpeechRate(0.82f); t.setPitch(0.95f) }
-        if (!running) showSetup()
-    }
-
     override fun onPause() {
+        if (running) { end(finished = false); showSetup() } else stopAudio()
         super.onPause()
-        if (running) { end(finished = false); showSetup() }
     }
 
     override fun onDestroy() {
-        tts?.shutdown(); tts = null
+        ui.removeCallbacksAndMessages(null)
+        stopAudio()
         super.onDestroy()
+    }
+
+    private fun stopAudio() {
+        val old = player
+        player = null
+        old?.release()
+        previewButton?.text = "▶ LISTEN"
+    }
+
+    private fun playCue(index: Int) {
+        stopAudio()
+        val path = voice.clip(routine, index) ?: return
+        val clip = MediaPlayer()
+        player = clip
+        fun failed() {
+            if (player !== clip) return
+            stopAudio()
+            Toast.makeText(this, "Couldn’t play this reading", Toast.LENGTH_SHORT).show()
+        }
+        try {
+            clip.setAudioAttributes(AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+            assets.openFd(path).use { clip.setDataSource(it.fileDescriptor, it.startOffset, it.length) }
+            clip.setOnPreparedListener { if (player === it) it.start() }
+            clip.setOnCompletionListener { if (player === it) stopAudio() }
+            clip.setOnErrorListener { _, _, _ -> failed(); true }
+            previewButton?.text = "■ STOP"
+            clip.prepareAsync()
+        } catch (_: IOException) {
+            failed()
+        } catch (_: IllegalArgumentException) {
+            failed()
+        }
     }
 
     private fun showSetup() {
@@ -77,19 +108,44 @@ class GuidedActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         col.addView(Ui.text(this, routine.label, 10f, Ui.DIM).apply { letterSpacing = 0.1f; setPadding(0, pad, 0, 0) })
         col.addView(Ui.text(this, "${(routine.totalSeconds + 30) / 60} minutes", 22f))
         col.addView(Ui.text(this, routine.detail, 15f).apply { setLineSpacing(0f, 1.3f); setPadding(0, pad / 2, 0, pad / 2) })
-        val voiceLabel = when {
-            tts == null || (!ttsReady && voice) -> if (voice) "VOICE ON · (waiting for the phone's voice…)" else "VOICE OFF"
-            else -> if (voice) "VOICE ON" else "VOICE OFF"
+        col.addView(Ui.text(this, "VOICE", 11f, Ui.DIM))
+        val choices = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        GuideVoice.entries.forEach { option ->
+            val choice = Ui.button(this, option.name) {
+                stopAudio()
+                voice = option
+                prefs.edit().putBoolean("voice.${routine.id}", option != GuideVoice.OFF)
+                    .putString("reader.${routine.id}", option.name).apply()
+                updateChoices(choices)
+            }.apply { gravity = Gravity.CENTER }
+            choices.addView(choice, LinearLayout.LayoutParams(0, -2, 1f))
         }
-        col.addView(Ui.button(this, (if (voice) "● " else "○ ") + voiceLabel) {
-            voice = !voice; prefs.edit().putBoolean("voice.${routine.id}", voice).apply(); showSetup()
-        }.apply { setTextColor(if (voice) Ui.HIGHLIGHT else Ui.TEXT) })
+        col.addView(choices)
+        val preview = Ui.button(this, "▶ LISTEN") {
+            if (player == null) playCue(0) else stopAudio()
+        }
+        previewButton = preview
+        col.addView(preview)
+        updateChoices(choices)
         col.addView(Ui.text(this, "A soft pulse marks each new step. Three slow pulses: finished.", 13f, Ui.DIM))
         col.addView(Ui.button(this, "BEGIN") { begin() }.apply { setTextColor(Ui.HIGHLIGHT); textSize = 20f; setPadding(0, pad, 0, 0) })
         setContentView(ScrollView(this).apply { setBackgroundColor(Ui.BLACK); addView(col) })
     }
 
+    private fun updateChoices(choices: LinearLayout) {
+        GuideVoice.entries.forEachIndexed { index, option ->
+            val button = choices.getChildAt(index) as TextView
+            button.isSelected = option == voice
+            button.text = (if (button.isSelected) "● " else "") + option.name
+            button.setTextColor(if (button.isSelected) Ui.HIGHLIGHT else Ui.TEXT)
+        }
+        previewButton?.visibility = if (voice == GuideVoice.OFF) TextView.GONE else TextView.VISIBLE
+    }
+
     private fun begin() {
+        stopAudio()
+        previewButton = null
+        deferredCue = false
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val pad = Ui.dp(this, 18f)
         stepView = Ui.text(this, "", 11f, Ui.DIM).apply { letterSpacing = 0.1f }
@@ -130,7 +186,8 @@ class GuidedActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                 val p = routine.prompts[i]
                 promptView.text = p.text
                 haptics.next()
-                if (voice && ttsReady) tts?.speak(p.text, TextToSpeech.QUEUE_FLUSH, null, "tlp-$i")
+                deferredCue = paused
+                if (!paused) playCue(i)
             }
             stepView.text = "${routine.label} · ${i + 1} OF ${routine.prompts.size} · ${(left + 999) / 1000}s"
             ui.postDelayed(this, 200)
@@ -141,14 +198,19 @@ class GuidedActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         if (!running) return
         if (paused) {
             paused = false; segmentStart = SystemClock.elapsedRealtime(); pauseButton.text = "PAUSE"
+            if (deferredCue && lastIndex == routine.at(baseElapsed)?.first) playCue(lastIndex)
+            deferredCue = false
         } else {
-            baseElapsed = elapsed(); paused = true; pauseButton.text = "RESUME"; tts?.stop()
+            baseElapsed = elapsed(); paused = true; pauseButton.text = "RESUME"
+            deferredCue = player != null
+            stopAudio()
         }
     }
 
     private fun skip() {
         if (!running) return
         val next = (routine.at(elapsed())?.first ?: return) + 1
+        stopAudio()
         baseElapsed = routine.startOf(next); segmentStart = SystemClock.elapsedRealtime()
         ui.removeCallbacks(tick); ui.post(tick)
     }
@@ -156,7 +218,7 @@ class GuidedActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     private fun end(finished: Boolean) {
         running = false
         ui.removeCallbacks(tick)
-        tts?.stop()
+        stopAudio()
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         if (finished) {
             haptics.done()
