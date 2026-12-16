@@ -71,11 +71,29 @@ object PrayerBook {
     fun all(c: Context): List<BookEntry> {
         val now = System.currentTimeMillis()
         val private = mine?.takeIf { now - it.first < 60_000 }?.second ?: run {
-            val tree = Prayers.folder(c)
-            val list = if (tree == null) emptyList() else PrayerSheet.files(c, tree).flatMap { PrayerSheet.read(c, it) }
+            // 1. the imported edition (whole book, replaces everything) 2. newest sheet in the prayer folder
+            val list = imported(c).takeIf { it.exists() }?.let { f -> try { f.inputStream().use { PrayerSheet.parse(it) } } catch (_: Exception) { emptyList() } }
+                ?.takeIf { it.isNotEmpty() }
+                ?: Prayers.folder(c)?.let { tree -> PrayerSheet.files(c, tree).lastOrNull()?.let { PrayerSheet.read(c, it) } }
+                ?: emptyList()
             mine = now to list; list
         }
-        return merge(entries(c), private)
+        // His edition is the whole book: no sorting or merging with the bundled one.
+        return private.ifEmpty { entries(c) }
+    }
+
+    /** David's imported edition, kept privately inside the app (never in the public repo). */
+    fun imported(c: Context) = java.io.File(c.filesDir, "prayers/edition.xlsx")
+
+    /** Copy a chosen .xlsx in as the whole book. Returns the number of entries, 0 if unreadable (old edition kept). */
+    fun import(c: Context, uri: Uri): Int {
+        val bytes = c.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return 0
+        val n = try { PrayerSheet.parse(bytes.inputStream()).size } catch (_: Exception) { 0 }
+        if (n == 0) return 0
+        val f = imported(c); f.parentFile?.mkdirs()
+        val tmp = java.io.File(f.parentFile, "edition.tmp"); tmp.writeBytes(bytes)
+        if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }
+        forget(); return n
     }
 
     fun forget() { mine = null }
@@ -120,6 +138,20 @@ class PrayersActivity : ComponentActivity() {
     private var book: List<BookEntry> = emptyList()
     private var reading: Any? = null
     private var oneOnly = false
+
+    private val pickBook = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            header("PRAYERS", "Importing…")
+            io.execute {
+                val n = try { PrayerBook.import(this, uri) } catch (_: Exception) { 0 }
+                runOnUiThread {
+                    if (isDestroyed) return@runOnUiThread
+                    Toast.makeText(this, if (n > 0) "PRAYER BOOK REPLACED · $n ENTRIES" else "COULDN'T READ THAT SPREADSHEET · OLD BOOK KEPT", Toast.LENGTH_LONG).show()
+                    oneOnly = false; loadList()
+                }
+            }
+        }
+    }
 
     private val pickFolder = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
@@ -191,11 +223,15 @@ class PrayersActivity : ComponentActivity() {
             col.addView(Ui.button(this, "CHOOSE FOLDER") { pickFolder.launch(null) })
         } else {
             if (items.isEmpty()) col.addView(body("Nothing found in the folder (.txt .md .pdf .jpg .png .webp, two folders deep), or access was lost."))
-            col.addView(Ui.text(this, "A prayer-book spreadsheet (.xlsx) in this folder is read too — its prayers join the book below.", 11f, Ui.DIM))
+            col.addView(Ui.text(this, "A prayer-book spreadsheet (.xlsx) here also works: the newest one becomes the whole book.", 11f, Ui.DIM))
             for (item in items) col.addView(Ui.button(this, item.name.substringBeforeLast('.')) { open(item) }.apply { textSize = 18f })
             col.addView(Ui.button(this, "CHANGE FOLDER") { pickFolder.launch(Prayers.folder(this)) }.apply { setTextColor(Ui.DIM) })
         }
-        section("A BOOK OF PRAYERS · VOLUME I")
+        val own = PrayerBook.imported(this).exists()
+        section(if (own) "YOUR PRAYER BOOK · ${book.size}" else "A BOOK OF PRAYERS · VOLUME I")
+        col.addView(Ui.button(this, if (own) "IMPORT A NEWER EDITION (.XLSX)" else "IMPORT YOUR PRAYER BOOK (.XLSX)") {
+            pickBook.launch(arrayOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/octet-stream", "*/*"))
+        }.apply { setTextColor(Ui.DIM) })
         for (e in book) {
             col.addView(Ui.button(this, if (e.hasText) e.title else "${e.title}  ↗") { openEntry(e) }.apply {
                 textSize = 17f; if (!e.hasText) setTextColor(Ui.DIM)
