@@ -1,6 +1,6 @@
 {
   "collection": "The Longest Pipe — A Book of Prayers",
-  "version": "0.1",
+  "version": "0.3",
   "purpose": "Private devotional collection, across traditions, poetry, fiction and song.",
   "display_rules": {
     "manual_summon": true,
@@ -116,8 +116,8 @@
         "peace"
       ],
       "kind": "prayer",
-      "text": "May all beings be happy and safe.\nWhatever living beings there are, weak or strong, large or small, seen or unseen, near or far, born or yet to be born: may all be happy.\nLet none deceive another or despise anyone anywhere; let none wish harm to another out of anger or resentment.\nAs a mother would protect her only child with her life, so cultivate a boundless heart towards all beings.\nLet goodwill extend throughout the whole world, above, below and all around, without obstruction, hostility or hatred.",
-      "text_status": "original condensed rendering, not the complete sutta",
+      "text": "This is what should be done by one who is skilled in goodness and knows the path of peace:\nLet them be capable and honest, upright and gentle in speech, mild and without pride.\nContent and easy to support, with few duties and a simple way of life, with calm senses, discerning and courteous, not greedy among households.\nLet them do nothing, however small, for which the wise might find fault.\n\nMay all beings be happy and safe; may their hearts be happy.\nWhatever living creatures there are, weak or strong, without exception,\nlong or large, middle-sized, short, small or great,\nseen or unseen, dwelling far away or near,\nalready born or seeking birth: may all beings be happy.\n\nLet none deceive another, nor despise anyone anywhere.\nThrough anger or ill will let none wish suffering on another.\nAs a mother would protect her only child with her own life, so let one cultivate a boundless heart toward all beings.\nLet loving-kindness extend without limit to the whole world: above, below and across, unobstructed, without hostility or hatred.\n\nStanding, walking, sitting or lying down, as long as one is awake, let one sustain this mindfulness. This is called the divine dwelling here.\nNot clinging to views, virtuous and endowed with insight, having overcome craving for sensual pleasures, one does not return again to a womb.",
+      "text_status": "Complete fresh English rendering of Sutta Nipāta 1.8; not a published translation",
       "source_url": "https://suttacentral.net/snp1.8",
       "source_type": "source or archive",
       "notes": "",
@@ -262,13 +262,13 @@
         "revelation"
       ],
       "kind": "prayer",
-      "text": null,
-      "text_status": "source to consult",
+      "text": "Most gracious Lord, Master, Messiah, and Saviour of humanity,\nWe greet Thee in all humility.\nThou art the First Cause and the Last Effect, the Divine Light and the Spirit of Guidance, Alpha and Omega.\nThy Light is in all forms, Thy love in all beings:\nin a loving mother, in a kind father, in an innocent child, in a helpful friend, in an inspiring teacher.\nAllow us to recognize Thee in all Thy holy names and forms:\nas Rama, as Krishna, as Shiva, as Buddha.\nLet us know Thee as Abraham, as Solomon, as Zarathushtra, as Moses, as Jesus, as Mohammed, and in many other names and forms, known and unknown to the world.\nWe adore Thy Past, Thy Presence deeply enlighteneth our being, and we look for Thy Blessing in the future.\nO Messenger, Christ, Nabi, the Rasul of God,\nThou whose heart constantly reacheth upward,\nThou comest on earth with a message as a dove from above when Dharma decayeth and speakest the Word that is put into Thy mouth as the light filleth the crescent moon.\nLet the Star of the Divine Light, shining in Thy heart, be reflected in the hearts of Thy devotees.\nMay the Message of God reach far and wide, illuminating and making the whole humanity as one single Brotherhood in the Fatherhood of God.\nAmen.",
+      "text_status": "Historical English prayer (Inayat Khan, 1921)",
       "source_url": "https://inayatiorder.org/teachings/prayers/",
       "source_type": "source or archive",
       "notes": "",
       "favourite": false,
-      "eligible_for_visitation": false
+      "eligible_for_visitation": true
     },
     {
       "id": "P015",
@@ -316,13 +316,13 @@
         "universal love"
       ],
       "kind": "prayer",
-      "text": null,
-      "text_status": "source to consult",
+      "text": "Kind Lord, you made humanity one family. All of us belong to a single household; your care shelters us and your generosity sustains us.\nYou give life and capacities to every person; no one is beyond your mercy.\nBring us together. Let religions live in concord and nations recognize one another as kin. Let this earth be our common home, and let us live together peacefully.\nLift up the unity of humankind. Establish peace and bind our hearts together.\nLet love delight us, guidance open our eyes and your word bring joy to our ears. Keep us in your care. You are powerful and forgiving, overlooking our failings.",
+      "text_status": "New English devotional adaptation of complete prayer; official translation linked",
       "source_url": "https://reference.bahai.org/en/t/c/BP/bp-84.html",
       "source_type": "source or archive",
-      "notes": "",
+      "notes": "A prayer for human unity across religions, peoples and nations; asks that hearts be joined in love.\nResearch update: Full authoritative English prayer on pp. 101–102; the reading here is a new devotional adaptation of its meaning, not the published translation.",
       "favourite": false,
-      "eligible_for_visitation": false
+      "eligible_for_visitation": true
     },
     {
       "id": "P018",
@@ -479,13 +479,13 @@
         "courage"
       ],
       "kind": "prayer",
-      "text": null,
-      "text_status": "source to consult",
+      "text": "May I have peace with what I cannot alter, courage to act on what I can, and discernment to know which is which.",
+      "text_status": "Original devotional adaptation; not Niebuhr's verbatim prayer",
       "source_url": "https://www.google.com/search?q=The%20Serenity%20Prayer%20Reinhold%20Niebuhr%20full%20text",
       "source_type": "search lead",
-      "notes": "Modern text; longer and shorter variants exist.",
+      "notes": "Acceptance of the unchangeable, courage to act, and wisdom to distinguish between them. Modern text; longer and shorter variants exist.\nResearch update: Common AA version and authorship research. Several historical wordings exist.",
       "favourite": false,
-      "eligible_for_visitation": false
+      "eligible_for_visitation": true
     },
     {
       "id": "P027",
@@ -497,8 +497,8 @@
         "embodiment"
       ],
       "kind": "prayer",
-      "text": "Christ with me, Christ before me, Christ behind me,\nChrist in me, Christ beneath me, Christ above me,\nChrist on my right, Christ on my left,\nChrist when I lie down, Christ when I sit down, Christ when I arise,\nChrist in the heart of everyone who thinks of me,\nChrist in the mouth of everyone who speaks of me,\nChrist in every eye that sees me,\nChrist in every ear that hears me.",
-      "text_status": "traditional prayer excerpt / fresh rendering; full hymn not included",
+      "text": "I arise today through a mighty strength, the invocation of the Trinity, through belief in the Three and confession of the One, the Creator of creation.\n\nI arise today through the strength of Christ’s birth and baptism, through the strength of his crucifixion and burial, through the strength of his resurrection and ascension, through the strength of his coming for judgment.\n\nI arise today through the strength of the love of cherubim, in the obedience of angels, in the service of archangels, in the hope of resurrection to meet with reward, in the prayers of patriarchs, in the predictions of prophets, in the preaching of apostles, in the faith of confessors, in the innocence of holy virgins, in the deeds of righteous people.\n\nI arise today through the strength of heaven: light of sun, radiance of moon, splendor of fire, speed of lightning, swiftness of wind, depth of sea, stability of earth, firmness of rock.\n\nI arise today through God’s strength to guide me, God’s might to uphold me, God’s wisdom to direct me, God’s eye to look before me, God’s ear to hear me, God’s word to speak for me, God’s hand to guard me, God’s way to lie before me, God’s shield to protect me, God’s host to save me from snares of demons, from temptations of vice, from all who wish me harm, far and near, alone and in a multitude.\n\nI summon today all these powers between me and evil: against every cruel and merciless power that may oppose my body and soul, against incantations of false prophets, against black laws of paganism, against false laws of heretics, against the craft of idolatry, against spells of women, smiths and druids, against every knowledge that harms body and soul.\n\nChrist shield me today against poison, against burning, against drowning, against wounding, so that abundant reward may come to me.\n\nChrist with me, Christ before me, Christ behind me,\nChrist in me, Christ beneath me, Christ above me,\nChrist on my right, Christ on my left,\nChrist when I lie down, Christ when I sit, Christ when I rise,\nChrist in the heart of everyone who thinks of me,\nChrist in the mouth of everyone who speaks of me,\nChrist in every eye that sees me,\nChrist in every ear that hears me.\n\nI arise today through a mighty strength, the invocation of the Trinity, through belief in the Three and confession of the One, the Creator of creation.",
+      "text_status": "Full traditional hymn body, lightly modernized from Kuno Meyer (1911); versions differ",
       "source_url": "https://www.google.com/search?q=St%20Patrick%E2%80%99s%20Breastplate%20Traditional%20Irish%20hymn%20full%20text",
       "source_type": "search lead",
       "notes": "",
@@ -587,13 +587,13 @@
         "protection"
       ],
       "kind": "prayer",
-      "text": null,
-      "text_status": "source to consult",
+      "text": "Oṃ tāre tuttāre ture svāhā.\n\nHomage to Tārā, swift and heroic, whose glance flashes like lightning, who arises from the lotus face of the protector of the three worlds.\n\n[Opening praise only; the complete cycle comprises 21 praises.]",
+      "text_status": "Traditional mantra and fresh rendering of first praise only",
       "source_url": "https://www.google.com/search?q=Twenty-one%20Praises%20to%20Tara%20Traditional%20Tibetan%20liturgy%20full%20text",
       "source_type": "search lead",
-      "notes": "",
+      "notes": "Cycle of Tibetan Buddhist praises to Tara, invoking her compassionate activity.\nResearch update: Full Tibetan and English liturgical text; 21 homages plus benefits. Alternate edition: https://khyentsefoundation.org/resource/tara/21-praises-to-tara/",
       "favourite": false,
-      "eligible_for_visitation": false
+      "eligible_for_visitation": true
     },
     {
       "id": "P033",
@@ -623,13 +623,13 @@
         "freedom"
       ],
       "kind": "prayer",
-      "text": null,
-      "text_status": "source to consult",
+      "text": "O Jesus, meek and humble of heart, hear me.\n\nFrom the desire of being esteemed, deliver me, Jesus.\nFrom the desire of being loved, deliver me, Jesus.\nFrom the desire of being extolled, deliver me, Jesus.\nFrom the desire of being honoured, deliver me, Jesus.\nFrom the desire of being praised, deliver me, Jesus.\nFrom the desire of being preferred to others, deliver me, Jesus.\nFrom the desire of being consulted, deliver me, Jesus.\nFrom the desire of being approved, deliver me, Jesus.\n\nFrom the fear of being humiliated, deliver me, Jesus.\nFrom the fear of being despised, deliver me, Jesus.\nFrom the fear of suffering rebukes, deliver me, Jesus.\nFrom the fear of being calumniated, deliver me, Jesus.\nFrom the fear of being forgotten, deliver me, Jesus.\nFrom the fear of being ridiculed, deliver me, Jesus.\nFrom the fear of being wronged, deliver me, Jesus.\nFrom the fear of being suspected, deliver me, Jesus.\n\nThat others may be loved more than I, grant me, Jesus, the grace to desire it.\nThat others may be esteemed more than I, grant me, Jesus, the grace to desire it.\nThat, in the opinion of the world, others may increase and I may decrease, grant me, Jesus, the grace to desire it.\nThat others may be chosen and I set aside, grant me, Jesus, the grace to desire it.\nThat others may be praised and I unnoticed, grant me, Jesus, the grace to desire it.\nThat others may be preferred to me in everything, grant me, Jesus, the grace to desire it.\nThat others may become holier than I, provided that I may become as holy as I should, grant me, Jesus, the grace to desire it.",
+      "text_status": "Traditional historical form; wording varies",
       "source_url": "https://www.google.com/search?q=Litany%20of%20Humility%20Attributed%20to%20Rafael%20Merry%20del%20Val%20full%20text",
       "source_type": "search lead",
       "notes": "",
       "favourite": false,
-      "eligible_for_visitation": false
+      "eligible_for_visitation": true
     },
     {
       "id": "P035",
@@ -642,13 +642,13 @@
         "death"
       ],
       "kind": "sung prayer",
-      "text": null,
-      "text_status": "source to consult",
+      "text": "Most high, almighty, good Lord,\nto you belong praise, glory, honour and every blessing.\nTo you alone, Most High, do they belong,\nand no human being is worthy to name you.\n\nPraised be you, my Lord, with all your creatures,\nespecially brother Sun, who brings the day and gives us light.\nHe is beautiful and radiant with great splendour;\nof you, Most High, he bears a likeness.\n\nPraised be you, my Lord, for sister Moon and the stars:\nin heaven you formed them clear, precious and beautiful.\n\nPraised be you, my Lord, for brother Wind,\nfor air and cloud, fair weather and every kind of weather,\nthrough which you sustain your creatures.\n\nPraised be you, my Lord, for sister Water,\nso useful, humble, precious and pure.\n\nPraised be you, my Lord, for brother Fire,\nthrough whom you illuminate the night:\nhe is beautiful, joyful, strong and mighty.\n\nPraised be you, my Lord, for our sister mother Earth,\nwho sustains and governs us\nand brings forth fruits, coloured flowers and grasses.\n\nPraised be you, my Lord, for those who forgive for love of you\nand endure illness and suffering.\nBlessed are those who bear them in peace,\nfor by you, Most High, they will be crowned.\n\nPraised be you, my Lord, for our sister bodily Death,\nfrom whom no living person can escape.\nWoe to those who die in mortal sin;\nblessed are those she finds in your holy will,\nfor the second death will not harm them.\n\nPraise and bless my Lord, thank him,\nand serve him with great humility.",
+      "text_status": "Fresh English rendering of the medieval Italian canticle",
       "source_url": "https://ofm.org/en/prayers.html",
       "source_type": "source or archive",
       "notes": "",
       "favourite": false,
-      "eligible_for_visitation": false
+      "eligible_for_visitation": true
     },
     {
       "id": "P036",
@@ -678,13 +678,13 @@
         "love"
       ],
       "kind": "prayer",
-      "text": null,
-      "text_status": "source to consult",
+      "text": "You are holy, Lord, the only God, who works wonders.\nYou are strong. You are great. You are most high.\nYou are almighty, holy Father, King of heaven and earth.\nYou are three and one, Lord God of gods.\nYou are goodness, all goodness, the highest good, Lord God, living and true.\nYou are love and charity. You are wisdom.\nYou are humility. You are patience.\nYou are beauty. You are gentleness.\nYou are safety. You are rest.\nYou are joy and gladness. You are our hope.\nYou are justice and moderation.\nYou are all our riches, enough for us.\nYou are beauty. You are gentleness.\nYou are protector, guardian and defender.\nYou are strength. You are refreshment.\nYou are our hope. You are our faith. You are our charity.\nYou are all our sweetness. You are our eternal life:\ngreat and wondrous Lord, almighty God, merciful Saviour.",
+      "text_status": "Fresh English rendering of the medieval Latin Praises of God",
       "source_url": "https://ofm.org/en/prayers.html",
       "source_type": "source or archive",
       "notes": "",
       "favourite": false,
-      "eligible_for_visitation": false
+      "eligible_for_visitation": true
     },
     {
       "id": "P038",
@@ -696,13 +696,13 @@
         "embodiment"
       ],
       "kind": "sung prayer",
-      "text": null,
-      "text_status": "source to consult",
+      "text": "O fire of the comforting Spirit,\nlife of the life of all creatures,\nholy are you in making every form alive.\nHoly are you in anointing the dangerously broken,\nholy in washing foul wounds.\n\nO breath of holiness, O flame of charity,\nO sweetness tasted within the breast,\npouring into hearts the fragrance of virtue.\nO purest spring, in which we see\nthat God gathers the estranged and searches for the lost.\n\nO armour of life and hope that joins all limbs,\nO girdle of integrity, save the blessed.\nProtect those imprisoned by the enemy;\nrelease the bound whom divine strength desires to rescue.\n\nO mighty passage penetrating the highest places,\nthe earth and every abyss,\nyou arrange and gather all.\nFrom you the clouds stream, the heavens fly,\nstones hold moisture, waters form rivulets,\nand the earth sweats forth greenness.\n\nYou continually lead the wise forth,\nmade joyful by the inspiration of Wisdom.\nPraise to you, then, who are the voice of praise,\nthe delight of life, hope and strongest honour,\ngiving the rewards of light.",
+      "text_status": "Fresh English translation from medieval Latin; not Campbell's translation",
       "source_url": "https://www.hildegard-society.org/p/music.html",
       "source_type": "source or archive",
       "notes": "",
       "favourite": false,
-      "eligible_for_visitation": false
+      "eligible_for_visitation": true
     },
     {
       "id": "P039",
@@ -714,13 +714,13 @@
         "wisdom"
       ],
       "kind": "sung prayer",
-      "text": null,
-      "text_status": "source to consult",
+      "text": "O power of Wisdom,\nwho circled and encompassed everything\nin one way that has life,\nhaving three wings:\none flies on high,\nanother sweats from the earth,\nand the third flies everywhere.\nPraise to you, as is fitting, O Wisdom.",
+      "text_status": "Fresh English rendering of the Latin antiphon",
       "source_url": "https://www.hildegard-society.org/p/music.html",
       "source_type": "source or archive",
       "notes": "",
       "favourite": false,
-      "eligible_for_visitation": false
+      "eligible_for_visitation": true
     },
     {
       "id": "P040",
@@ -732,13 +732,13 @@
         "life"
       ],
       "kind": "sung prayer",
-      "text": null,
-      "text_status": "source to consult",
+      "text": "O greenest branch, hail!\nYou came forth in the windy breath of the saints' searching.\nWhen the time arrived for you to bloom upon your branches,\nyou were greeted with joy,\nfor the warmth of the sun streamed through you like the scent of balsam.\nIn you a lovely flower blossomed, giving fragrance to all the spices that had dried.\nAll appeared again in abundant greenness.\nThen heaven sent dew upon the grass and the whole earth rejoiced,\nbecause her inward parts produced grain and the birds of heaven found nests in her.\nThen came food for humankind and the great delight of feasting.\nO sweet Virgin, in you no joy is lacking.\nAll these things Eve disregarded.\nBut now praise be to the Most High.",
+      "text_status": "Fresh English translation from medieval Latin",
       "source_url": "https://www.hildegard-society.org/p/music.html",
       "source_type": "source or archive",
       "notes": "",
       "favourite": false,
-      "eligible_for_visitation": false
+      "eligible_for_visitation": true
     },
     {
       "id": "P041",
@@ -750,13 +750,13 @@
         "eternity"
       ],
       "kind": "sung prayer",
-      "text": null,
-      "text_status": "source to consult",
+      "text": "O power of eternity,\nwho ordered everything in your heart:\nthrough your word all things were created as you desired,\nand that very word put on flesh\nin the form brought forth from Adam.\nAnd so his garments were cleansed of the greatest sorrow.\n\nO how great the kindness of the Saviour,\nwho freed all things by his incarnation,\nwhich divinity breathed forth without the bonds of sin.\nAnd so his garments were cleansed of the greatest sorrow.\n\nGlory to the Father, and to the Son, and to the Holy Spirit.\nAnd so his garments were cleansed of the greatest sorrow.",
+      "text_status": "Fresh English translation from medieval Latin",
       "source_url": "https://www.hildegard-society.org/p/music.html",
       "source_type": "source or archive",
       "notes": "",
       "favourite": false,
-      "eligible_for_visitation": false
+      "eligible_for_visitation": true
     },
     {
       "id": "P042",
@@ -786,13 +786,13 @@
         "forgiveness"
       ],
       "kind": "meditation",
-      "text": null,
-      "text_status": "source to consult",
+      "text": "What is a merciful heart?\nA heart burning with compassion for all creation: human beings, birds, animals, even demons, and everything that exists.\nAt their remembrance, tears flow. Such a heart cannot bear to see even the least creature harmed or suffering.\nIt prays continually, even for those who oppose it, for their protection and mercy.",
+      "text_status": "Condensed paraphrase of Isaac's teaching, not a literal translation",
       "source_url": "https://www.google.com/search?q=The%20Merciful%20Heart%20Isaac%20of%20Nineveh%20full%20text",
       "source_type": "search lead",
       "notes": "Meditation on compassion for humans, animals, enemies and demons; find preferred translation.",
       "favourite": false,
-      "eligible_for_visitation": false
+      "eligible_for_visitation": true
     },
     {
       "id": "P044",
@@ -822,13 +822,13 @@
         "embodiment"
       ],
       "kind": "poem",
-      "text": null,
-      "text_status": "source to consult",
+      "text": "Lord, you are my consolation, my longing, my flowing spring, my sun; and I am your mirror.",
+      "text_status": "Fresh rendering of a short historical prayer passage (not whole book)",
       "source_url": "https://www.google.com/search?q=The%20Flowing%20Light%20of%20the%20Godhead%20/%20God%20Speaks%20to%20the%20Soul%20Mechthild%20of%20Magdeburg%20full%20text",
       "source_type": "search lead",
-      "notes": "",
+      "notes": "Mystical love between the soul and God; select a passage from the larger work.\nResearch update: Specific poem located in a modern translation. Another: https://www.poetryfoundation.org/poems/158619/how-god-answers-the-soul\nEdition III: Middle High German passage also appears in the 1869 edition, p. 7. This is a different selection from the modern poem titled God Speaks to the Soul.",
       "favourite": false,
-      "eligible_for_visitation": false
+      "eligible_for_visitation": true
     },
     {
       "id": "P046",
@@ -858,13 +858,13 @@
         "freedom"
       ],
       "kind": "reading",
-      "text": null,
-      "text_status": "source to consult",
+      "text": "I pray God to free me from God, for being beyond all conditions is above God and beyond distinction.",
+      "text_status": "Fresh rendering of a passage from Sermon 52 (not the complete sermon)",
       "source_url": "https://www.google.com/search?q=Sermon%2052%20%E2%80%94%20Spiritual%20Poverty%20Meister%20Eckhart%20full%20text",
       "source_type": "search lead",
-      "notes": "Select a specific prayer or passage from this work; not a single ready-to-display text.",
+      "notes": "Detachment even from the desire for spiritual achievement; a sermon, not a single prayer. Select a specific prayer or passage from this work; not a single ready-to-display text.\nResearch update: The Poor in Spirit, numbered 87 in this edition and 52 in the standard German numbering. A sermon, not a prayer. German text: https://www.eckhart.de/p52.htm\nEdition III: The linked translation numbers this sermon LXXXVII, The Poor in Spirit.",
       "favourite": false,
-      "eligible_for_visitation": false
+      "eligible_for_visitation": true
     },
     {
       "id": "P048",
@@ -876,13 +876,13 @@
         "cosmos"
       ],
       "kind": "reading",
-      "text": null,
-      "text_status": "source to consult",
+      "text": "Lord God, my beloved! If you still remember my sins and therefore withhold what I ask, let your will be done in them, my God, for that is what I want most. Exercise your goodness and mercy, and let them make you known. If you are waiting for deeds of mine before granting my request, give me those deeds yourself and bring them about in me, together with whatever sufferings you are willing to accept. Let it be so.\n\nBut if you are not waiting for my deeds, what are you waiting for, my most merciful Lord? Why delay? If what I ask of you in your Son is ultimately grace and mercy, then take my little coin, since you desire it, and give me this good, since you desire that too.\n\nWho can escape the ways and limitations of lowliness unless you raise them to yourself in purity of love, my God?\n\nHow can a person born and brought up in lowliness rise to you unless you lift them, Lord, with the hand that made them?\n\nYou will not take away, my God, what you once gave me in your only Son Jesus Christ, in whom you gave me everything I desire. So I can rejoice, for if I wait you will not delay.\n\nWhy wait any longer, when even now you can love God in your heart?\n\nThe heavens are mine and the earth is mine; all peoples are mine, the just and the sinners; the angels are mine, and the Mother of God, and all things are mine. God himself is mine and for me, because Christ is mine and wholly for me.\n\nWhat then do you ask for and seek, my soul? All of this is yours and all is for you. Do not diminish yourself or concern yourself with crumbs falling from your Father's table.\n\nCome forth and rejoice in your glory; hide yourself within it and delight in it, and you will obtain the desires of your heart.",
+      "text_status": "Complete fresh English translation from historical Spanish",
       "source_url": "https://www.google.com/search?q=Prayer%20of%20a%20Soul%20Taken%20with%20Love%20John%20of%20the%20Cross%20full%20text",
       "source_type": "search lead",
-      "notes": "Select a specific prayer or passage from this work; not a single ready-to-display text.",
+      "notes": "Mystical prayer expressing the soul’s delight in divine love and belonging. Select a specific prayer or passage from this work; not a single ready-to-display text.\nResearch update: Full Spanish text; new English translation prepared for this workbook, not an established published translation.",
       "favourite": false,
-      "eligible_for_visitation": false
+      "eligible_for_visitation": true
     },
     {
       "id": "P049",
@@ -894,13 +894,13 @@
         "presence"
       ],
       "kind": "reading",
-      "text": null,
-      "text_status": "source to consult",
+      "text": "The whole substance of religion was faith, hope and charity.",
+      "text_status": "Historical excerpt",
       "source_url": "https://www.google.com/search?q=The%20Practice%20of%20the%20Presence%20of%20God%20Brother%20Lawrence%20full%20text",
       "source_type": "search lead",
-      "notes": "Select a specific prayer or passage from this work; not a single ready-to-display text.",
+      "notes": "Practising awareness of divine presence through ordinary daily tasks. Select a specific prayer or passage from this work; not a single ready-to-display text.\nResearch update: Historical English edition of conversations and letters; this is a meditative excerpt, not a formal prayer.",
       "favourite": false,
-      "eligible_for_visitation": false
+      "eligible_for_visitation": true
     },
     {
       "id": "P050",
@@ -912,13 +912,13 @@
         "service"
       ],
       "kind": "reading",
-      "text": null,
-      "text_status": "source to consult",
+      "text": "My Lord, turn the eyes of Your mercy upon Your people, and upon the mystical body of the Holy Church.",
+      "text_status": "Historical excerpt",
       "source_url": "https://www.google.com/search?q=Dialogue%20and%20Prayers%20Catherine%20of%20Siena%20full%20text",
       "source_type": "search lead",
-      "notes": "Select a specific prayer or passage from this work; not a single ready-to-display text.",
+      "notes": "Mystical dialogue and devotional prayers on love, mercy and divine truth. Select a specific prayer or passage from this work; not a single ready-to-display text.\nResearch update: Historical Dialogue, prayer for mercy for the world; brief extract from a longer prayer.",
       "favourite": false,
-      "eligible_for_visitation": false
+      "eligible_for_visitation": true
     },
     {
       "id": "P051",
@@ -930,13 +930,13 @@
         "love"
       ],
       "kind": "reading",
-      "text": null,
-      "text_status": "source to consult",
+      "text": "O sweet Charity, thou art plainly the dearest sweetness; that catchest and takest the mind to thy love.",
+      "text_status": "Historical excerpt",
       "source_url": "https://www.google.com/search?q=The%20Fire%20of%20Love%20Richard%20Rolle%20full%20text",
       "source_type": "search lead",
-      "notes": "Select a specific prayer or passage from this work; not a single ready-to-display text.",
+      "notes": "Contemplative writings on the burning experience of divine love. Select a specific prayer or passage from this work; not a single ready-to-display text.\nResearch update: The Fire of Love, Book I chapter XVI; prayer of the poor and praise of charity.",
       "favourite": false,
-      "eligible_for_visitation": false
+      "eligible_for_visitation": true
     },
     {
       "id": "P052",
@@ -948,13 +948,13 @@
         "transformation"
       ],
       "kind": "reading",
-      "text": null,
-      "text_status": "source to consult",
+      "text": "O God, the Holy Ghost in Christ my Saviour, teach me, I pray Thee, what I shall do, that I may turn to Thee.",
+      "text_status": "Historical excerpt",
       "source_url": "https://www.google.com/search?q=The%20Way%20to%20Christ%20Jacob%20B%C3%B6hme%20full%20text",
       "source_type": "search lead",
-      "notes": "Select a specific prayer or passage from this work; not a single ready-to-display text.",
+      "notes": "A collection of mystical writings about inward transformation. Select a specific prayer or passage from this work; not a single ready-to-display text.\nResearch update: Of True Repentance, from Way to Christ. Complete longer prayer at source.",
       "favourite": false,
-      "eligible_for_visitation": false
+      "eligible_for_visitation": true
     },
     {
       "id": "P053",
@@ -984,13 +984,13 @@
         "love"
       ],
       "kind": "reading",
-      "text": null,
-      "text_status": "source to consult",
+      "text": "Il n’y a pas à le chercher, il faut seulement changer la direction du regard.\n\nWe need not go looking for him; we need only change the direction of our gaze.",
+      "text_status": "Short original French excerpt with fresh English translation; full meditation linked",
       "source_url": "https://www.google.com/search?q=Waiting%20for%20God%20Simone%20Weil%20full%20text",
       "source_type": "search lead",
-      "notes": "Select a specific prayer or passage from this work; not a single ready-to-display text.",
+      "notes": "Essays and letters on attention, affliction, love and waiting. Select a specific prayer or passage from this work; not a single ready-to-display text.\nResearch update: Publisher's edition. Suggested section for future selection: essay on the Lord's Prayer.\nEdition III: Specific French meditation À propos du Pater; full text linked.",
       "favourite": false,
-      "eligible_for_visitation": false
+      "eligible_for_visitation": true
     },
     {
       "id": "P055",
@@ -1002,13 +1002,13 @@
         "work"
       ],
       "kind": "reading",
-      "text": null,
-      "text_status": "source to consult",
+      "text": "Je vous offrirai, moi votre prêtre, sur l’autel de la Terre entière, le travail et la peine du Monde.\n\nI, your priest, shall offer you, on the altar of the whole Earth, the labour and suffering of the world.",
+      "text_status": "Short original French excerpt from L'Offrande with fresh English translation; complete work linked",
       "source_url": "https://www.google.com/search?q=The%20Mass%20on%20the%20World%20Pierre%20Teilhard%20de%20Chardin%20full%20text",
       "source_type": "search lead",
-      "notes": "Select a specific prayer or passage from this work; not a single ready-to-display text.",
+      "notes": "Offers the work and matter of the whole world as a cosmic liturgy. Select a specific prayer or passage from this work; not a single ready-to-display text.\nResearch update: Full English chapter online. Long meditation; no single short prayer extracted.\nEdition III: Full French original linked. Long work; not copied into this edition.",
       "favourite": false,
-      "eligible_for_visitation": false
+      "eligible_for_visitation": true
     },
     {
       "id": "P056",
@@ -1020,13 +1020,13 @@
         "gratitude"
       ],
       "kind": "reading",
-      "text": null,
-      "text_status": "source to consult",
+      "text": "And so make me to love all, that I may be a blessing to all: and well pleasing to Thee in all.",
+      "text_status": "Historical excerpt",
       "source_url": "https://www.google.com/search?q=Centuries%20of%20Meditations%20Thomas%20Traherne%20full%20text",
       "source_type": "search lead",
-      "notes": "Select a specific prayer or passage from this work; not a single ready-to-display text.",
+      "notes": "Meditations on wonder, creation and the joy of existence. Select a specific prayer or passage from this work; not a single ready-to-display text.\nResearch update: First Century, meditation 79, closing prayer. Historical text; selected excerpt.",
       "favourite": false,
-      "eligible_for_visitation": false
+      "eligible_for_visitation": true
     },
     {
       "id": "P057",
@@ -1146,13 +1146,13 @@
         "love"
       ],
       "kind": "poem",
-      "text": null,
-      "text_status": "source to consult",
+      "text": "Batter my heart, three-person'd God, for you\nAs yet but knock, breathe, shine, and seek to mend;\nThat I may rise and stand, o'erthrow me, and bend\nYour force to break, blow, burn, and make me new.\nI, like an usurp'd town to another due,\nLabor to admit you, but oh, to no end;\nReason, your viceroy in me, me should defend,\nBut is captiv'd, and proves weak or untrue.\nYet dearly I love you, and would be lov'd fain,\nBut am betroth'd unto your enemy;\nDivorce me, untie or break that knot again,\nTake me to you, imprison me, for I,\nExcept you enthrall me, never shall be free,\nNor ever chaste, except you ravish me.",
+      "text_status": "Public-domain poem; spelling varies by edition",
       "source_url": "https://www.google.com/search?q=Batter%20My%20Heart%20%E2%80%94%20Holy%20Sonnet%20XIV%20John%20Donne%20full%20text",
       "source_type": "search lead",
       "notes": "",
       "favourite": false,
-      "eligible_for_visitation": false
+      "eligible_for_visitation": true
     },
     {
       "id": "P064",
@@ -1164,13 +1164,13 @@
         "unity"
       ],
       "kind": "sung poem",
-      "text": null,
-      "text_status": "source to consult",
+      "text": "Bulleh, how can I know who I am?\n\nI am not a believer in the mosque,\nnor am I among the ways of unbelief.\nI am not impurity among the pure,\nnor am I Moses or Pharaoh.\n\nBulleh, how can I know who I am?\n\nI am not within the Vedas or the books,\nnor in hemp or wine,\nnor among the intoxicated revelers,\nneither awake nor asleep.\n\nBulleh, how can I know who I am?\n\nI am neither in joy nor in sorrow,\nneither in pollution nor in purity.\nI am not water, I am not earth,\nI am not fire, I am not wind.\n\nBulleh, how can I know who I am?\n\nI am neither Arab nor Lahori,\nnor from the Indian city of Nagaur.\nI am neither Hindu nor Turk of Peshawar,\nnor do I dwell in Nadaun.\n\nBulleh, how can I know who I am?\n\nI have not discovered the secret of religion,\nI am not born of Adam and Eve,\nI have not given myself a name,\nneither sitting nor roaming.\n\nBulleh, how can I know who I am?\n\nFrom beginning to end I know myself;\nI recognize no other.\nThere is none wiser than I—\nBulleh, who is that one standing there?\n\nBulleh, how can I know who I am?",
+      "text_status": "Fresh English rendering of all six stanzas and refrain in the Folk Punjab version; oral variants exist",
       "source_url": "https://apnaorg.com/wp/bulleh-shah-english-translations/",
       "source_type": "source or archive",
       "notes": "Check exact poem identity and translation; recordings by Abida Parveen and Nusrat Fateh Ali Khan are further listening leads.",
       "favourite": false,
-      "eligible_for_visitation": false
+      "eligible_for_visitation": true
     },
     {
       "id": "P065",
@@ -1182,13 +1182,13 @@
         "dance"
       ],
       "kind": "sung poem",
-      "text": null,
-      "text_status": "source to consult",
+      "text": "Your love has made me dance, stamping my feet.\n\nYour love has made its dwelling inside me.\nI filled a cup with poison and drank it myself.\nCome back quickly, physician, or I shall die.\n\nYour love has made me dance, stamping my feet.\n\nThe sun has set; only its redness remains.\nI would give myself away if you would let me see you again.\nMaster, I lost my way; I did not go with you.\n\nYour love has made me dance, stamping my feet.\n\nMother, do not turn me away from this love.\nWho can turn back the boats bound for Lahore?\nMy wandering senses have gone with the boatmen.\n\nYour love has made me dance, stamping my feet.\n\nIn the thicket of this love a peacock cries.\nMy beautiful beloved appears to me as the direction of prayer and the Kaaba.\nHe wounded me and then did not inquire after me.\n\nYour love has made me dance, stamping my feet.\n\nBulleh's beloved brought him to Inayat's door,\nwhere he clothed me in green and red.\nWhen I struck my heel, I found him.\n\nYour love has made me dance, stamping my feet.",
+      "text_status": "Fresh English rendering of all five stanzas and refrain in the Folk Punjab version; some idioms uncertain",
       "source_url": "https://apnaorg.com/wp/bulleh-shah-english-translations/",
       "source_type": "source or archive",
       "notes": "Check exact poem identity and translation; recordings by Abida Parveen and Nusrat Fateh Ali Khan are further listening leads.",
       "favourite": false,
-      "eligible_for_visitation": false
+      "eligible_for_visitation": true
     },
     {
       "id": "P066",
@@ -1200,13 +1200,13 @@
         "freedom"
       ],
       "kind": "sung poem",
-      "text": null,
-      "text_status": "source to consult",
+      "text": "Ishq di navi-o-navin bahar\nLove blossoms anew, again and again.",
+      "text_status": "Traditional refrain; fresh English rendering",
       "source_url": "https://apnaorg.com/wp/bulleh-shah-english-translations/",
       "source_type": "source or archive",
-      "notes": "Check exact poem identity and translation; recordings by Abida Parveen and Nusrat Fateh Ali Khan are further listening leads.",
+      "notes": "Poem associated with love beyond external observances; exact version needs identification. Check exact poem identity and translation; recordings by Abida Parveen and Nusrat Fateh Ali Khan are further listening leads.\nResearch update: Mahmood Jamal's complete modern English rendering. Punjabi title: Ishq di navi-o-navin bahar.",
       "favourite": false,
-      "eligible_for_visitation": false
+      "eligible_for_visitation": true
     },
     {
       "id": "P067",
@@ -1218,13 +1218,13 @@
         "unity"
       ],
       "kind": "sung poem",
-      "text": null,
-      "text_status": "source to consult",
+      "text": "Bulleh, who can know the caste of love?",
+      "text_status": "Fresh rendering of title only",
       "source_url": "https://apnaorg.com/wp/bulleh-shah-english-translations/",
       "source_type": "source or archive",
-      "notes": "Check exact poem identity and translation; recordings by Abida Parveen and Nusrat Fateh Ali Khan are further listening leads.",
+      "notes": "Title/variant and text need verification. Check exact poem identity and translation; recordings by Abida Parveen and Nusrat Fateh Ali Khan are further listening leads.\nResearch update: Identified a source by title and search snippet, but the page could not be opened. Only the title's sense is rendered here.",
       "favourite": false,
-      "eligible_for_visitation": false
+      "eligible_for_visitation": true
     },
     {
       "id": "P068",
@@ -1236,13 +1236,13 @@
         "hardship"
       ],
       "kind": "song",
-      "text": null,
-      "text_status": "source to consult",
+      "text": "Grow intense, O hardship, and then give way;\nyour night has already announced the dawn.\nThe darkness of night has lamps until the father of lamps overtakes it.\nThe clouds of goodness carry rain; when its appointed time arrives, it comes.\n\n[Original Arabic — 40 verses; English opening only]\nاشتدي أزمة تنفرجي قد آذن ليلك بالبلج\nوظلام الليل له سرج حتى يغشاه أبو السرج\nوسحاب الخير لها مطر فإذا جاء الإبان تجي\nوفوائد مولانا جمل لسروح الأنفس والمهج\nولها أرج محي أبدا فاقصد محيا ذاك الأرج\nفلربتما فاض المحيا ببحور الموج من اللجج\nوالخلق جميعا في يده فذوو سعة وذوو حرج\nونزواتهم وطلوعهم فعلى درك وعلى درج\nومعايشهم وعواقبهم ليست في المشي على عوج\nحكم نسجت بيد حكمت ثم انتسجت بالمنتسج\nفإذا اقتصدت ثم انعرجت فبمقتصد وبمنعرج\nشهدت بعجائبها حجج قامت بالأمر على الحجج\nورضا بقضاء الله حجى فعلى مركوزته فعج\nوإذا انفتحت أبواب هدى فاعجل لخزائنها ولج\nوإذا حاولت نهايتها فاحذر إذ ذاك من العرج\nلتكون من السباق إذا ما جئت إلى تلك الفرج\nفهناك العيش وبهجته فلمبتهج ولمنتهج\nفهج الأعمال إذا ركدت فإذا ما هجت إذا تهج\nومعاصي الله سماجتها تزدان لذي الخلق السمج\nولطاعته وصباحتها أنوار صباح منبلج\nمن يخطب حور الخلد بها يظفر بالحور وبالغنج\nفكن المرضي لها بتقى ترضاه غدا وتكون نجي\nواتل القرآن بقلب ذي حزن وبصوت فيه شجي\nوصلاة الليل مسافتها فاذهب فيها بالفهم وجي\nوتأملها ومعانيها تأت الفردوس وتنفرج\nواشرب تسنيم مفجرها لا ممتزجا وبممتزج\nمدح العقل الآتيه هدى وهوى متول عنه هجي\nوكتاب الله رياضته ليقول الخلق بمندرج\nوخيار الخلق هداتهم وسواهم من همج الهمج\nوإذا كنت المقدام فلا تجزع في الحرب من الرهج\nوإذا أبصرت منار هدى فاظهر فردا فوق الثبج\nوإذا اشتاقت نفس وجدت ألما بالشوق المعتلج\nوثنايا الحسنا ضاحكة وتمام الضحك على الفلج\nوعياب الأسرار قد اجتمعت بأمانتها تحت الشرج\nوالرفق يدوم لصاحبه والخرق يصير إلى الهرج\nصلوات الله على المهدي الهادي الناس إلى النهج\nوأبي بكر في سيرته ولسان مقالته اللهج\nوأبي حفص وكرامته في قصة سارية الخلج\nوأبي عمرو وذي النورين المستحيي المستحيا البهج\nوأبي حسن في العلم إذا وافى بسحائبه الخلج",
+      "text_status": "Full historical Arabic poem (40 lines; orthography normalized), fresh English opening only",
       "source_url": "https://www.youtube.com/results?search_query=Abdelhadi%20Belkhayat%20Al%20Mounfarija",
       "source_type": "source or archive",
-      "notes": "Recording search; verify song identity and translation before importing lyrics. Story of wife’s death unverified.",
+      "notes": "Poem on finding relief through hardship; seek the Arabic text and recording. Recording search; verify song identity and translation before importing lyrics. Story of wife’s death unverified.\nResearch update: Arabic poem by Ibn al-Nahwi, English translation link and Moroccan Ministry of Awqaf recitation. Belkhayat recording remains separate.\nEdition III: Traditionally attributed to Ibn al-Nahwi; attribution disputed. Some difficult words and readings need checking against a critical edition.",
       "favourite": false,
-      "eligible_for_visitation": false
+      "eligible_for_visitation": true
     },
     {
       "id": "P069",
@@ -1343,13 +1343,13 @@
         "cosmos"
       ],
       "kind": "sung prayer",
-      "text": null,
-      "text_status": "source to consult",
+      "text": "We give thanks to you, Lord, and glorify you.\nWe bless you, Lord, and trust in you.\nWe implore you, Lord, and turn toward you.\nWe approach you and serve your sacred name.\nBefore you we bow: every knee bends to you, every tongue gives you worship.\nYou are God above all gods, Lord above all lords, King above all kings.\nYou are the God of every body and every soul.\nWe invoke you as your holy Son taught us: when you pray, say…",
+      "text_status": "Complete fresh English rendering of section 3; leads into Lord’s Prayer",
       "source_url": "https://english.eritreantewahdo.org/prayer-resources/",
       "source_type": "source or archive",
-      "notes": "Choose exact Geʽez/Tigrinya text and translation from church resources; titles/transliterations can vary.",
+      "notes": "Traditional sung thanksgiving; identify precise liturgical text. Choose exact Geʽez/Tigrinya text and translation from church resources; titles/transliterations can vary.\nResearch update: Diocese prayer book, section 3. New English rendering of the traditional prayer; chant: https://www.youtube.com/watch?v=pWf7bz0qPgo",
       "favourite": false,
-      "eligible_for_visitation": false
+      "eligible_for_visitation": true
     },
     {
       "id": "P075",
@@ -1361,13 +1361,13 @@
         "mercy"
       ],
       "kind": "sung prayer",
-      "text": null,
-      "text_status": "source to consult",
+      "text": "Tell me I am forgiven.",
+      "text_status": "Short sung refrain; full hymn linked",
       "source_url": "https://english.eritreantewahdo.org/prayer-resources/",
       "source_type": "source or archive",
-      "notes": "Choose exact Geʽez/Tigrinya text and translation from church resources; titles/transliterations can vary.",
+      "notes": "Sung prayer of forgiveness; find the exact version and translation. Choose exact Geʽez/Tigrinya text and translation from church resources; titles/transliterations can vary.\nResearch update: Diocese hymn archive includes original song, translation and recording.",
       "favourite": false,
-      "eligible_for_visitation": false
+      "eligible_for_visitation": true
     },
     {
       "id": "P076",
@@ -1397,13 +1397,13 @@
         "daily"
       ],
       "kind": "sung prayer",
-      "text": null,
-      "text_status": "source to consult",
+      "text": "Let us give thanks to the compassionate and merciful God, the Father of our Lord, God and Saviour Jesus Christ. He has sheltered us, helped us, guarded us, received us, spared us, supported us and brought us to this hour.\nLet us ask him to protect us in peace on this holy day and throughout the days of our lives.",
+      "text_status": "Fresh rendering of the opening of the traditional thanksgiving liturgy; excerpt only",
       "source_url": "https://english.eritreantewahdo.org/prayer-resources/",
       "source_type": "source or archive",
       "notes": "Choose exact Geʽez/Tigrinya text and translation from church resources; titles/transliterations can vary.",
       "favourite": false,
-      "eligible_for_visitation": false
+      "eligible_for_visitation": true
     },
     {
       "id": "P078",
@@ -1415,13 +1415,13 @@
         "daily"
       ],
       "kind": "sung prayer",
-      "text": null,
-      "text_status": "source to consult",
+      "text": "አቡነ ዘበሰማያት\nይትቀደስ ስምከ\nትምጻእ መንግሥትከ\nወይኩን ፈቃድከ\nበከመ በሰማይ\nከማሁ በምድር\nሲሳየነ ዘለለ ዕለትነ\nሃበነ ዮም\nኅድግ ለነ አበሳነ ወጌጋየነ\nከመ ንሕነ ንኅድግ ለዘ አበሰ ለነ\nኢታብአነ እግዚኦ ውስተ መንሱት\nአላ አድኅነነ ወባልሐነ እምኩሉ እኩይ\nእስመ ዚአከ ይእቲ መንግሥት ኃይል ወስብሐት\nለዓለመ ዓለም አሜን\n\nOur Father in heaven, may your name be holy.\nMay your kingdom come and your will be fulfilled, as in heaven, so on earth.\nGive us today the bread we need each day.\nForgive our sins and errors as we forgive those who sin against us.\nDo not bring us into temptation, Lord, but rescue us and protect us from all evil.\nFor the kingdom, power and glory are yours, for ever and ever. Amen.",
+      "text_status": "Traditional Geʽez transcription (verify orthography before publication); fresh English rendering",
       "source_url": "https://english.eritreantewahdo.org/prayer-resources/",
       "source_type": "source or archive",
-      "notes": "Choose exact Geʽez/Tigrinya text and translation from church resources; titles/transliterations can vary.",
+      "notes": "Geʽez Lord’s Prayer; English counterpart is entry P001. Choose exact Geʽez/Tigrinya text and translation from church resources; titles/transliterations can vary.\nResearch update: Diocese prayer book section 4, page checked against the printed page image. Traditional Geʽez, with fresh English rendering; Latin transliteration at source.",
       "favourite": false,
-      "eligible_for_visitation": false
+      "eligible_for_visitation": true
     },
     {
       "id": "P079",
@@ -1433,13 +1433,13 @@
         "time"
       ],
       "kind": "prayer cycle",
-      "text": null,
-      "text_status": "source to consult",
+      "text": "God, be merciful to me, a sinner.",
+      "text_status": "Traditional biblical prayer (Luke 18:13); one prayer from cycle",
       "source_url": "https://hteoc.org/prayerbookofthehours",
       "source_type": "source or archive",
-      "notes": "",
+      "notes": "Collection of prayers for the hours of the day; select specific prayers.\nResearch update: Complete cycle index, English Ninth Hour: https://hteoc.org/theninthhour . Short prayer of the publican recited at the beginning.",
       "favourite": false,
-      "eligible_for_visitation": false
+      "eligible_for_visitation": true
     },
     {
       "id": "P080",
@@ -1477,5 +1477,6 @@
       "favourite": false,
       "eligible_for_visitation": false
     }
-  ]
+  ],
+  "edition": "III (public subset: protected modern excerpts kept out of the repo; the app reads the full private sheet from the prayer folder)"
 }

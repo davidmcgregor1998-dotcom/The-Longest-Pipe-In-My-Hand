@@ -46,6 +46,7 @@ class PrayerBookTest {
     @Test fun bundledBookParsesAndOnlyTextEntriesCanBeSummoned() {
         val all = com.longestpipe.tlp.love.PrayerBook.parse(json)
         assertEquals(81, all.size)
+        assertTrue(all.count { it.hasText } >= 50)
         val withText = all.filter { it.hasText }
         assertTrue(withText.size >= 20)
         assertTrue(all.first().title.isNotBlank())
@@ -58,5 +59,32 @@ class PrayerBookTest {
         val r = java.util.Random(7)
         repeat(200) { val last = it % 4; assertTrue(com.longestpipe.tlp.love.PrayerBook.pick(l, last, r) != last) }
         assertEquals(0, com.longestpipe.tlp.love.PrayerBook.pick(listOf(1), 0, r))
+    }
+}
+
+class PrayerSheetTest {
+    @Test fun readsTheMasterSheetAndMergesByIdWithoutLosingTheBook() {
+        val sheet = javaClass.classLoader!!.getResourceAsStream("prayer-sheet-fixture.xlsx")!!.use { com.longestpipe.tlp.love.PrayerSheet.parse(it) }
+        assertEquals(listOf("P001", "P900", "P901"), sheet.map { it.id })
+        assertEquals("Line one\nline two", sheet[0].text)
+        assertTrue(sheet[0].favourite); assertEquals(listOf("a", "b"), sheet[0].themes)
+        assertFalse(sheet[2].hasText)
+        val book = com.longestpipe.tlp.love.PrayerBook.parse(java.io.File("src/main/assets/prayers/longest_pipe_prayers.json").readText())
+        val merged = com.longestpipe.tlp.love.PrayerBook.merge(book, sheet)
+        assertEquals(book.size + 2, merged.size)
+        val p1 = merged.first { it.id == "P001" }
+        assertEquals("Override title", p1.title); assertTrue(p1.private); assertEquals(book[0].kind, p1.kind)
+        assertTrue(merged.first { it.id == "P900" }.visit)
+        assertEquals(1, com.longestpipe.tlp.love.PrayerSheet.colIndex("B7")); assertEquals(26, com.longestpipe.tlp.love.PrayerSheet.colIndex("AA12"))
+    }
+}
+
+class PrayerSheetRealFormatTest {
+    /** Same zip/XML layout as "Prayer Collection Edition III" (x: prefixes, BOM, absolute rel targets), one public-domain row. */
+    @Test fun readsPrefixedSpreadsheetMl() {
+        val sheet = javaClass.classLoader!!.getResourceAsStream("prayer-sheet-prefixed.xlsx")!!.use { com.longestpipe.tlp.love.PrayerSheet.parse(it) }
+        assertEquals(listOf("P001"), sheet.map { it.id })
+        assertTrue(sheet[0].text.startsWith("Our Father"))
+        assertEquals("KJV Matthew 6:9–13", sheet[0].textStatus)
     }
 }

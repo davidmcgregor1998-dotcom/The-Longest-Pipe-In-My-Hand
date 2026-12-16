@@ -39,7 +39,7 @@ object Prayers {
 data class BookEntry(
     val id: String, val title: String, val author: String, val tradition: String, val kind: String,
     val themes: List<String>, val text: String, val textStatus: String, val sourceUrl: String,
-    val favourite: Boolean, val visit: Boolean,
+    val favourite: Boolean, val visit: Boolean, val private: Boolean = false,
 ) { val hasText get() = text.isNotBlank() }
 
 object PrayerBook {
@@ -62,8 +62,42 @@ object PrayerBook {
         parse(c.assets.open(ASSET).bufferedReader().use { it.readText() }).also { cache = it }
     } catch (_: Exception) { emptyList() }
 
+    @Volatile private var mine: Pair<Long, List<BookEntry>>? = null
+
+    /**
+     * The bundled book plus David's private sheet(s) from the prayer folder, merged by ID (his copy
+     * wins, new IDs are added). Reads files: call off the main thread. Re-read at most once a minute.
+     */
+    fun all(c: Context): List<BookEntry> {
+        val now = System.currentTimeMillis()
+        val private = mine?.takeIf { now - it.first < 60_000 }?.second ?: run {
+            val tree = Prayers.folder(c)
+            val list = if (tree == null) emptyList() else PrayerSheet.files(c, tree).flatMap { PrayerSheet.read(c, it) }
+            mine = now to list; list
+        }
+        return merge(entries(c), private)
+    }
+
+    fun forget() { mine = null }
+
+    fun merge(base: List<BookEntry>, private: List<BookEntry>): List<BookEntry> {
+        if (private.isEmpty()) return base
+        val byId = LinkedHashMap<String, BookEntry>(); base.forEach { byId[it.id] = it }
+        for (p in private) {
+            val b = byId[p.id]
+            byId[p.id] = if (b == null) p else p.copy(
+                title = p.title.ifBlank { b.title }, author = p.author.ifBlank { b.author },
+                tradition = p.tradition.ifBlank { b.tradition }, kind = b.kind,
+                themes = p.themes.ifEmpty { b.themes }, text = p.text.ifBlank { b.text },
+                textStatus = p.textStatus.ifBlank { b.textStatus }, sourceUrl = p.sourceUrl.ifBlank { b.sourceUrl },
+                visit = p.text.isNotBlank() || b.visit, private = p.text.isNotBlank() && p.text != b.text,
+            )
+        }
+        return byId.values.toList()
+    }
+
     /** Only entries with text ever appear on their own (display rule: only_auto_show_entries_with_text). */
-    fun summonable(c: Context) = entries(c).filter { it.hasText && it.visit }
+    fun summonable(c: Context) = all(c).filter { it.hasText && it.visit }
 
     /** A different one each time: random, never the one shown last. */
     fun <T> pick(list: List<T>, last: Int, rnd: java.util.Random = java.util.Random()): Int {
@@ -92,7 +126,7 @@ class PrayersActivity : ComponentActivity() {
             try { Prayers.setFolder(this, uri) } catch (_: SecurityException) {
                 Toast.makeText(this, "COULD NOT KEEP ACCESS TO THAT FOLDER", Toast.LENGTH_LONG).show()
             }
-            oneOnly = false; loadList()
+            PrayerBook.forget(); oneOnly = false; loadList()
         }
     }
 
@@ -117,7 +151,7 @@ class PrayersActivity : ComponentActivity() {
         reading = null; backToList.isEnabled = false
         header("PRAYERS", "…")
         io.execute {
-            val b = PrayerBook.entries(this)
+            val b = PrayerBook.all(this)
             val list = try { Prayers.list(this) } catch (_: Exception) { emptyList() }
             runOnUiThread { if (!isDestroyed) { book = b; items = list; if (oneOnly) openOne() else showList() } }
         }
@@ -125,7 +159,7 @@ class PrayersActivity : ComponentActivity() {
 
     /** One prayer: from the book's texts and his own text files together, never the last one shown. */
     private fun openOne() {
-        val pool: List<Any> = PrayerBook.summonable(this) + items.filter { it.kind == Inspiration.Kind.TEXT }
+        val pool: List<Any> = book.filter { it.hasText && it.visit } + items.filter { it.kind == Inspiration.Kind.TEXT }
         if (pool.isEmpty()) { showList(); return }
         val prefs = getSharedPreferences("tlp.love", MODE_PRIVATE)
         val i = PrayerBook.pick(pool, prefs.getInt("prayer.last", -1))
@@ -157,6 +191,7 @@ class PrayersActivity : ComponentActivity() {
             col.addView(Ui.button(this, "CHOOSE FOLDER") { pickFolder.launch(null) })
         } else {
             if (items.isEmpty()) col.addView(body("Nothing found in the folder (.txt .md .pdf .jpg .png .webp, two folders deep), or access was lost."))
+            col.addView(Ui.text(this, "A prayer-book spreadsheet (.xlsx) in this folder is read too — its prayers join the book below.", 11f, Ui.DIM))
             for (item in items) col.addView(Ui.button(this, item.name.substringBeforeLast('.')) { open(item) }.apply { textSize = 18f })
             col.addView(Ui.button(this, "CHANGE FOLDER") { pickFolder.launch(Prayers.folder(this)) }.apply { setTextColor(Ui.DIM) })
         }
@@ -174,7 +209,7 @@ class PrayersActivity : ComponentActivity() {
 
     private fun openEntry(e: BookEntry) {
         reading = e; backToList.isEnabled = !oneOnly
-        header(listOf(e.tradition, e.kind).filter { it.isNotBlank() }.joinToString(" · ").uppercase(), e.title)
+        header((listOf(e.tradition, e.kind) + (if (e.private) listOf("your copy") else emptyList())).filter { it.isNotBlank() }.joinToString(" · ").uppercase(), e.title)
         scroll.scrollTo(0, 0)
         if (e.author.isNotBlank()) col.addView(Ui.text(this, e.author, 13f, Ui.DIM).apply { setPadding(0, 0, 0, Ui.dp(context, 14f)) })
         if (e.hasText) {
