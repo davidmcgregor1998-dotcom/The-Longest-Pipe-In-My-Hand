@@ -99,6 +99,7 @@ class AppsActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (com.longestpipe.tlp.morning.Morning.guard(this)) return
         // reload each visit so installs/uninstalls appear; scrolling apps are hidden (the way in is Broadcast)
         all = AppCatalog.load(this).filterNot { com.longestpipe.tlp.broadcast.Scrolling.isScrolling(this, it.component.packageName) }
         refresh()

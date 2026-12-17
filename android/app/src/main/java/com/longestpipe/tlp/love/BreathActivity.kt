@@ -25,6 +25,8 @@ import com.longestpipe.tlp.Ui
  * stays on during a session and the session stops if the app leaves the screen. Nothing is recorded.
  */
 class BreathActivity : ComponentActivity() {
+    override fun onResume() { super.onResume(); com.longestpipe.tlp.morning.Morning.guard(this) }
+
     private val prefs by lazy { getSharedPreferences("tlp.love", Context.MODE_PRIVATE) }
     private val haptics by lazy { Haptics(this) }
     private val ui = Handler(Looper.getMainLooper())
@@ -42,6 +44,7 @@ class BreathActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (com.longestpipe.tlp.morning.Morning.guard(this)) return
         pattern = BreathPattern.byId(prefs.getString("breath.pattern", null))
         minutes = prefs.getInt("breath.minutes", 5).takeIf { it in MINUTES } ?: 5
         feel = prefs.getBoolean("breath.feel", true)

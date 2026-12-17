@@ -43,6 +43,8 @@ import kotlin.math.sqrt
  * Recently Deleted (30 days, restorable). Nothing records in the background.
  */
 class RecordingsActivity : ComponentActivity() {
+    override fun onResume() { super.onResume(); com.longestpipe.tlp.morning.Morning.guard(this) }
+
 
     private val io = Executors.newSingleThreadExecutor()
     private val ui = Handler(Looper.getMainLooper())
@@ -79,6 +81,7 @@ class RecordingsActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (com.longestpipe.tlp.morning.Morning.guard(this)) return
         val pad = Ui.dp(this, 12f)
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad, pad, pad); setBackgroundColor(Ui.BLACK) }
         col.addView(Ui.button(this, "← RETURN") { finish() })

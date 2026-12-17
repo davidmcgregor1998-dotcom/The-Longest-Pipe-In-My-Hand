@@ -7,6 +7,9 @@
          home app needs to list and start installed apps. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- The morning: hide notifications with Do Not Disturb (David grants access), and re-arm after a restart. -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Optional: only works if David grants Usage access in Android settings (Broadcast counts all scrolling time). -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
     <!-- Only for the broadcast "time's up" message; asked for when a session first starts. -->
@@ -158,5 +161,11 @@
             android:name=".AppsActivity"
             android:exported="false"
             android:windowSoftInputMode="stateHidden|adjustResize" />
+            <receiver android:name=".morning.Alarm" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

@@ -41,6 +41,9 @@ sealed interface BridgeAction {
 
     /** A deliberate, finite session. Nothing is enforced yet. */
     data class Broadcast(val minutes: Int) : BridgeAction
+
+    /** The morning: David says this step is done (native checks it's the current step and its time is up). */
+    data class MorningStep(val stage: String) : BridgeAction
 }
 
 sealed interface ParseResult {
@@ -102,6 +105,11 @@ object BridgeProtocol {
             "openArchive" -> ParseResult.Accepted(BridgeAction.OpenArchive)
             "assistant" -> ParseResult.Accepted(BridgeAction.Assistant)
             "broadcast" -> parseBroadcast(payload)
+            "morningStep" -> {
+                val stage = payload.opt("stage") as? String
+                if (stage in com.longestpipe.tlp.morning.MorningRules.STAGES && payload.length() == 1) ParseResult.Accepted(BridgeAction.MorningStep(stage!!))
+                else reject("unsupported morning step")
+            }
             else -> reject("unknown type")
         }
     }

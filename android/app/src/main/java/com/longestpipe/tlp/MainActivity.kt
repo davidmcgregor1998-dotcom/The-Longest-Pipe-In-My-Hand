@@ -148,6 +148,25 @@ class MainActivity : ComponentActivity() {
         scheduleHourly()
         com.longestpipe.tlp.notices.NoticeListener.onChange = { if (resumed) pushNotices() }
         pushNotices()
+        com.longestpipe.tlp.morning.Quiet.sync(this)
+        com.longestpipe.tlp.morning.Alarm.schedule(this)
+        pushMorning()
+    }
+
+    // --- The morning: decided here (not by the page), shown by the page --------------------
+    private val morningEnds = Runnable { if (resumed) { com.longestpipe.tlp.morning.Quiet.sync(this); pushMorning() } }
+
+    fun pushMorning() {
+        ui.removeCallbacks(morningEnds)
+        if (!pageReady) return
+        val on = com.longestpipe.tlp.morning.Morning.active(this)
+        webView?.evaluateJavascript("window.TLP&&TLP.morning&&TLP.morning(${com.longestpipe.tlp.morning.Morning.json(this)})", null)
+        if (on) ui.postDelayed(morningEnds, com.longestpipe.tlp.morning.Morning.msUntilEnd(this))
+    }
+
+    fun morningStep(stage: String) {
+        if (!com.longestpipe.tlp.morning.Morning.advance(this, stage)) Log.i(TAG, "morning step $stage not accepted yet")
+        pushMorning()
     }
 
     /** Real icons of the installed listening apps, for the pump clips in the pub (images only). */
@@ -195,6 +214,7 @@ class MainActivity : ComponentActivity() {
         webView?.evaluateJavascript("window.TLPHost&&TLPHost.stopInstruments()", null)
         snapshotPageStorage()
         ui.removeCallbacks(hourly)
+        ui.removeCallbacks(morningEnds)
         tiltSource.stop() // never listen while the home screen is not in front
         gyreFeed.stop()
         webView?.onPause()
@@ -283,6 +303,7 @@ class MainActivity : ComponentActivity() {
             refreshWallet()
             pushNotices()
             pushMusicIcons()
+            pushMorning()
             if (pendingUnlock && resumed) deliverUnlock()
         }
 

@@ -145,3 +145,12 @@ class BridgeProtocolTest {
         rejected("""{"version":1,"type":"capture","payload":{"pad":"$big"}}""")
     }
 }
+
+class MorningStepProtocolTest {
+    @org.junit.Test fun morningStepAcceptsOnlyItsStages() {
+        val ok = BridgeProtocol.parse("""{"version":1,"type":"morningStep","payload":{"stage":"pages"}}""")
+        org.junit.Assert.assertEquals(ParseResult.Accepted(BridgeAction.MorningStep("pages")), ok)
+        for (bad in listOf("""{"stage":"sleep"}""", """{}""", """{"stage":"pages","skip":true}"""))
+            org.junit.Assert.assertTrue(BridgeProtocol.parse("""{"version":1,"type":"morningStep","payload":$bad}""") is ParseResult.Rejected)
+    }
+}

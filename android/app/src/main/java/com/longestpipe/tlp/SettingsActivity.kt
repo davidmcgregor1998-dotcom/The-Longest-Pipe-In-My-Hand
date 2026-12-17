@@ -91,6 +91,7 @@ class SettingsActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (com.longestpipe.tlp.morning.Morning.guard(this)) return
         refresh()
     }
 
@@ -127,6 +128,24 @@ class SettingsActivity : ComponentActivity() {
                 add(Row.Action(if (com.longestpipe.tlp.inspiration.Inspiration.folder(ctx) == null) "CHOOSE INSPIRATION FOLDER" else "INSPIRATION · TODAY / CHANGE FOLDER") {
                     startActivity(android.content.Intent(ctx, com.longestpipe.tlp.inspiration.InspirationActivity::class.java))
                 })
+                run {
+                    val M = com.longestpipe.tlp.morning.Morning
+                    fun hm(m: Int) = "%02d:%02d".format(m / 60, m % 60)
+                    add(Row.Action("MORNING · ${hm(M.start(ctx))}–${hm(M.end(ctx))} · MOVEMENT, WATER, PAGES · CHANGE HOURS") {
+                        android.app.TimePickerDialog(ctx, { _, h1, m1 ->
+                            android.app.TimePickerDialog(ctx, { _, h2, m2 -> M.setWindow(ctx, h1 * 60 + m1, h2 * 60 + m2); refresh() },
+                                M.end(ctx) / 60, M.end(ctx) % 60, true).apply { setTitle("Morning ends at") }.show()
+                        }, M.start(ctx) / 60, M.start(ctx) % 60, true).apply { setTitle("Morning starts at") }.show()
+                    })
+                    val quiet = com.longestpipe.tlp.morning.Quiet.allowed(ctx)
+                    add(Row.Action("HIDE NOTIFICATIONS IN THE MORNING (DO NOT DISTURB ACCESS) · ${if (quiet) "ON" else "OFF"}", highlight = quiet) {
+                        android.app.AlertDialog.Builder(ctx, android.R.style.Theme_Material_Dialog_NoActionBar)
+                            .setMessage("Until the pages are done, TLP turns on Do Not Disturb: calls and alarms still come through, everything else waits out of sight and appears when the morning is finished. Your own Do Not Disturb settings are put back exactly. Turn TLP on in the next screen.")
+                            .setPositiveButton("Open Do Not Disturb access") { _, _ ->
+                                try { startActivity(android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) } catch (_: Exception) { }
+                            }.setNegativeButton("Cancel", null).show()
+                    })
+                }
                 val usageOn = com.longestpipe.tlp.broadcast.Scrolling.usageAccess(ctx)
                 add(Row.Action("COUNT ALL SCROLLING TIME (USAGE ACCESS) · ${if (usageOn) "ON" else "OFF"}", highlight = usageOn) {
                     android.app.AlertDialog.Builder(ctx, android.R.style.Theme_Material_Dialog_NoActionBar)

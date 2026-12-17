@@ -32,6 +32,7 @@ class NoticesActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (com.longestpipe.tlp.morning.Morning.guard(this)) return
         NoticeListener.onChangeHere = { if (!isFinishing) render() }
         render()
     }

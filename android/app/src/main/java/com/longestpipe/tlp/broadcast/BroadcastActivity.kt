@@ -39,6 +39,7 @@ class BroadcastActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (com.longestpipe.tlp.morning.Morning.guard(this)) return
         render()
     }
 

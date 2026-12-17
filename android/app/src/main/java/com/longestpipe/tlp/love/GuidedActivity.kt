@@ -25,6 +25,8 @@ import java.io.IOException
  * schedule, so changing narrator or letting a clip finish never advances a prompt.
  */
 class GuidedActivity : ComponentActivity() {
+    override fun onResume() { super.onResume(); com.longestpipe.tlp.morning.Morning.guard(this) }
+
     private val prefs by lazy { getSharedPreferences("tlp.love", Context.MODE_PRIVATE) }
     private val haptics by lazy { Haptics(this) }
     private val ui = Handler(Looper.getMainLooper())
@@ -47,6 +49,7 @@ class GuidedActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (com.longestpipe.tlp.morning.Morning.guard(this)) return
         routine = Guided.byId(intent.getStringExtra(EXTRA_ROUTINE)) ?: run { finish(); return }
         voice = GuideVoice.selected(
             prefs.getBoolean("voice.${routine.id}", true),

@@ -26,7 +26,12 @@ class ActionRouter(private val activity: Activity) {
 
     fun route(action: BridgeAction) {
         Log.i(TAG, "action $action")
+        // The morning: only its own steps, Phone, Notes and Camera, whatever the page asks for.
+        if (com.longestpipe.tlp.morning.Morning.active(activity) && !com.longestpipe.tlp.morning.MorningRules.permits(action)) {
+            (activity as? com.longestpipe.tlp.MainActivity)?.pushMorning(); return
+        }
         when (action) {
+            is BridgeAction.MorningStep -> (activity as? com.longestpipe.tlp.MainActivity)?.morningStep(action.stage)
             BridgeAction.OpenAppList ->
                 activity.startActivity(Intent(activity, AppsActivity::class.java))
 

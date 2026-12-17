@@ -131,6 +131,8 @@ object PrayerBook {
  * no streaks, no reminders.
  */
 class PrayersActivity : ComponentActivity() {
+    override fun onResume() { super.onResume(); com.longestpipe.tlp.morning.Morning.guard(this) }
+
     private val io = Executors.newSingleThreadExecutor()
     private lateinit var col: LinearLayout
     private lateinit var scroll: ScrollView
@@ -169,6 +171,7 @@ class PrayersActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (com.longestpipe.tlp.morning.Morning.guard(this)) return
         val pad = Ui.dp(this, 14f)
         col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad, pad, pad) }
         scroll = ScrollView(this).apply { setBackgroundColor(Ui.BLACK); addView(col) }

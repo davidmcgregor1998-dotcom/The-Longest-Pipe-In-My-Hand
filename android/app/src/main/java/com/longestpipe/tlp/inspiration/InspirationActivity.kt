@@ -22,6 +22,8 @@ import java.util.concurrent.Executors
  * a different archive. Nothing is required: Back just returns home.
  */
 class InspirationActivity : ComponentActivity() {
+    override fun onResume() { super.onResume(); com.longestpipe.tlp.morning.Morning.guard(this) }
+
 
     @Volatile private var current: Inspiration.Today? = null
     private val io = Executors.newSingleThreadExecutor()
@@ -43,6 +45,7 @@ class InspirationActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (com.longestpipe.tlp.morning.Morning.guard(this)) return
         val pad = Ui.dp(this, 12f)
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
