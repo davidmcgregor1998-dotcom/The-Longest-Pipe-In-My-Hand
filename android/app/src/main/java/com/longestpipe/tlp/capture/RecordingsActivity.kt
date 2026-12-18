@@ -43,6 +43,60 @@ import kotlin.math.sqrt
  * Recently Deleted (30 days, restorable). Nothing records in the background.
  */
 class RecordingsActivity : ComponentActivity() {
+    override fun onResume() {
+        super.onResume()
+        if (com.longestpipe.tlp.morning.Morning.guard(this)) return
+        PhoneAudioService.onChange = { phoneAudioChanged() }
+        phoneAudioChanged()
+    }
+
+    // --- Recording what the phone plays (PhoneAudioService) ------------------------
+    private var pendingPhone = false
+    private var askedNote = false
+    private val askProjection = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { res ->
+        val data = res.data
+        if (res.resultCode == RESULT_OK && data != null) {
+            PhoneAudioService.start(this, res.resultCode, data)
+            Toast.makeText(this, "RECORDING THE PHONE · GO PLAY SOMETHING", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun startPhoneAudio() {
+        if (Build.VERSION.SDK_INT < 29) { Toast.makeText(this, "NEEDS ANDROID 10 OR NEWER", Toast.LENGTH_SHORT).show(); return }
+        if (!hasMic()) { pendingPhone = true; requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ_MIC); return }
+        if (Build.VERSION.SDK_INT >= 33 && !askedNote && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            askedNote = true; pendingPhone = true; requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTE); return
+        }
+        if (recorder != null) stopRecording()
+        releasePlayer()
+        askProjection.launch(getSystemService(android.media.projection.MediaProjectionManager::class.java).createScreenCaptureIntent())
+    }
+
+    private val phoneLevel = object : Runnable {
+        override fun run() {
+            if (!PhoneAudioService.running) return
+            liveWave?.addLive(sqrt(PhoneAudioService.level))
+            val s = (System.currentTimeMillis() - PhoneAudioService.startedAt) / 1000
+            recTime?.text = "%s %02d:%02d".format(if (s % 2L == 0L) "◉" else "○", s / 60, s % 60)
+            ui.postDelayed(this, 60)
+        }
+    }
+
+    private fun phoneAudioChanged() {
+        if (isDestroyed) return
+        renderRecPanel()
+        ui.removeCallbacks(phoneLevel)
+        if (PhoneAudioService.running) { ui.post(phoneLevel); return }
+        val r = PhoneAudioService.lastResult ?: return
+        PhoneAudioService.lastResult = null
+        if (r.file == null) {
+            Toast.makeText(this, "PHONE RECORDING NOT SAVED", Toast.LENGTH_SHORT).show(); reload()
+        } else {
+            Toast.makeText(this, if (r.heard) "SAVED" else "SAVED · BUT SILENT: THAT APP DOESN'T ALLOW RECORDING", Toast.LENGTH_LONG).show()
+            reload(expand = r.file)
+        }
+    }
+
 
     private val io = Executors.newSingleThreadExecutor()
     private val ui = Handler(Looper.getMainLooper())
@@ -79,6 +133,7 @@ class RecordingsActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (com.longestpipe.tlp.morning.Morning.guard(this)) return
         val pad = Ui.dp(this, 12f)
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad, pad, pad); setBackgroundColor(Ui.BLACK) }
         col.addView(Ui.button(this, "← RETURN") { finish() })
@@ -98,7 +153,8 @@ class RecordingsActivity : ComponentActivity() {
     }
 
     override fun onPause() {
-        if (recorder != null) stopRecording() // never record in the background
+        PhoneAudioService.onChange = null; ui.removeCallbacks(phoneLevel) // phone audio carries on, with its own notification
+        if (recorder != null) stopRecording() // the microphone never records in the background
         player?.let { if (it.isPlaying) it.pause() }
         updatePlayButton()
         super.onPause()
@@ -221,6 +277,7 @@ class RecordingsActivity : ComponentActivity() {
             Btn("RENAME") { rename(f) },
             Btn("TRIM") { pausePlayback(); trimming = true; renderList() },
             Btn("SHARE") { share(f) },
+            Btn("INBOX") { pausePlayback(); com.longestpipe.tlp.inbox.Inbox.openWithFiles(this, listOf(f), "voice memo") },
             Btn("DELETE") { delete(f) },
         ))
         return box
@@ -459,7 +516,18 @@ class RecordingsActivity : ComponentActivity() {
 
     private fun renderRecPanel() {
         recPanel.removeAllViews()
-        if (recorder != null) {
+        if (PhoneAudioService.running) {
+            val lw = WaveformView(this).apply {
+                live = true
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(context, 64f))
+            }
+            liveWave = lw
+            recPanel.addView(lw)
+            recTime = Ui.text(this, "◉ 00:00", 28f, red).apply { setPadding(0, Ui.dp(context, 6f), 0, Ui.dp(context, 4f)) }
+            recPanel.addView(recTime)
+            recPanel.addView(Ui.text(this, "RECORDING WHAT THE PHONE PLAYS · leave and use any app; stop here or from the notification", 11f, Ui.DIM))
+            recPanel.addView(Ui.button(this, "■ STOP AND SAVE") { PhoneAudioService.stop(this) }.apply { textSize = 18f })
+        } else if (recorder != null) {
             val lw = WaveformView(this).apply {
                 live = true
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(context, 64f))
@@ -473,6 +541,9 @@ class RecordingsActivity : ComponentActivity() {
             liveWave = null; recTime = null
             recPanel.addView(Ui.button(this, "● NEW RECORDING") { if (hasMic()) startRecording() else askMic() }.apply {
                 setTextColor(red); textSize = 18f
+            })
+            recPanel.addView(Ui.button(this, "◉ RECORD WHAT THE PHONE PLAYS") { startPhoneAudio() }.apply {
+                setTextColor(Ui.DIM); textSize = 14f
             })
         }
     }
@@ -488,6 +559,13 @@ class RecordingsActivity : ComponentActivity() {
     @Suppress("DEPRECATION")
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (pendingPhone && (requestCode == REQ_MIC || requestCode == REQ_NOTE)) {
+            pendingPhone = false
+            // Notifications are optional (the recording still runs); the microphone permission is required by Android.
+            if (requestCode == REQ_NOTE || grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) startPhoneAudio()
+            else Toast.makeText(this, "ANDROID NEEDS THE AUDIO PERMISSION TO RECORD THE PHONE", Toast.LENGTH_LONG).show()
+            return
+        }
         if (requestCode != REQ_MIC || !pendingRecord) return
         pendingRecord = false
         if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
@@ -565,6 +643,7 @@ class RecordingsActivity : ComponentActivity() {
     companion object {
         private const val TAG = "TLP/VoiceMemos"
         private const val REQ_MIC = 11
+        private const val REQ_NOTE = 12
         const val EXTRA_AUTO_RECORD = "autoRecord"
 
         fun intent(context: Context, autoRecord: Boolean) =

@@ -74,8 +74,14 @@ class MainActivity : ComponentActivity() {
         assets.open("tlp/adapter.js").bufferedReader().use { it.readText() }
     }
 
+    // Raw motion for Gyre (MobMuPlat conventions); independent of the landscape tilt.
+    private val gyreFeed by lazy {
+        com.longestpipe.tlp.sensors.GyreFeed(this) { js -> if (pageReady) webView?.evaluateJavascript(js, null) }
+    }
+
     private val capabilitiesScript by lazy {
         assets.open("tlp/capabilities.js").bufferedReader().use { it.readText() }
+            .replace("/*GYRE*/false", gyreFeed.available.toString())
     }
 
     private val nativeTiltScript by lazy {
@@ -120,6 +126,7 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         io.shutdownNow()
         tiltSource.stop()
+        gyreFeed.stop()
         try { unregisterReceiver(unlockReceiver) } catch (_: IllegalArgumentException) { }
         webView?.let { (it.parent as? ViewGroup)?.removeView(it); it.destroy() }
         webView = null
@@ -139,9 +146,77 @@ class MainActivity : ComponentActivity() {
         if (pendingUnlock) deliverUnlock()
         refreshWallet() // the hour may have changed, or a skip happened
         scheduleHourly()
+        com.longestpipe.tlp.notices.NoticeListener.onChange = { if (resumed) pushNotices() }
+        pushNotices()
+        pushMakingApps() // apps may have been installed or added to Making since
+        com.longestpipe.tlp.morning.Quiet.sync(this)
+        com.longestpipe.tlp.morning.Alarm.schedule(this)
+        pushMorning()
     }
 
-    // The archive item changes on the hour; refresh the wallet then if the home is in front.
+    // --- The morning: decided here (not by the page), shown by the page --------------------
+    private val morningEnds = Runnable { if (resumed) { com.longestpipe.tlp.morning.Quiet.sync(this); pushMorning() } }
+
+    fun pushMorning() {
+        ui.removeCallbacks(morningEnds)
+        if (!pageReady) return
+        val on = com.longestpipe.tlp.morning.Morning.active(this)
+        webView?.evaluateJavascript("window.TLP&&TLP.morning&&TLP.morning(${com.longestpipe.tlp.morning.Morning.json(this)})", null)
+        if (on) ui.postDelayed(morningEnds, com.longestpipe.tlp.morning.Morning.msUntilEnd(this))
+    }
+
+    fun morningStep(stage: String) {
+        if (!com.longestpipe.tlp.morning.Morning.advance(this, stage)) Log.i(TAG, "morning step $stage not accepted yet")
+        pushMorning()
+    }
+
+    /** Installed music-making apps for the Making room: names, packages and 96 px icons. */
+    private fun pushMakingApps() {
+        if (!pageReady) return
+        io.execute {
+            val arr = org.json.JSONArray()
+            for (e in com.longestpipe.tlp.apps.MakingApps.installed(this)) {
+                val o = org.json.JSONObject().put("name", e.label).put("package", e.component.packageName)
+                try {
+                    val d = packageManager.getApplicationIcon(e.component.packageName)
+                    val bmp = android.graphics.Bitmap.createBitmap(96, 96, android.graphics.Bitmap.Config.ARGB_8888)
+                    val c = android.graphics.Canvas(bmp); d.setBounds(0, 0, 96, 96); d.draw(c)
+                    val bytes = java.io.ByteArrayOutputStream().also { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+                    o.put("icon", "data:image/png;base64," + android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP))
+                } catch (_: Exception) { }
+                arr.put(o)
+            }
+            runOnUiThread { if (pageReady) webView?.evaluateJavascript("window.TLPMusicRaster&&TLPMusicRaster.makingApps&&TLPMusicRaster.makingApps($arr)", null) }
+        }
+    }
+
+    /** Real icons of the installed listening apps, for the pump clips in the pub (images only). */
+    private fun pushMusicIcons() {
+        if (!pageReady) return
+        io.execute {
+            val out = org.json.JSONObject()
+            for (svc in com.longestpipe.tlp.apps.MusicService.entries) {
+                try {
+                    val d = packageManager.getApplicationIcon(svc.packageName)
+                    val bmp = android.graphics.Bitmap.createBitmap(128, 128, android.graphics.Bitmap.Config.ARGB_8888)
+                    val c = android.graphics.Canvas(bmp); d.setBounds(0, 0, 128, 128); d.draw(c)
+                    val bytes = java.io.ByteArrayOutputStream().also { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+                    out.put(svc.id, "data:image/png;base64," + android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP))
+                } catch (_: Exception) { /* not installed: the pump shows a plain badge */ }
+            }
+            runOnUiThread { if (pageReady) webView?.evaluateJavascript("window.TLPPub&&TLPPub.icons($out)", null) }
+        }
+    }
+
+    /** Waiting notifications as bubbles in the home's glass tube: labels and counts only, never content. */
+    private fun pushNotices() {
+        if (!pageReady) return
+        val allowed = com.longestpipe.tlp.notices.NoticeListener.allowed(this)
+        val json = if (allowed) com.longestpipe.tlp.notices.NoticeRules.pageJson(com.longestpipe.tlp.notices.NoticeListener.groups(this)) else "[]"
+        webView?.evaluateJavascript("window.TLPNotices&&TLPNotices.set($json,$allowed)", null)
+    }
+
+    // The archive item changes each minute; refresh the wallet then if the home is in front.
     private val ui = android.os.Handler(android.os.Looper.getMainLooper())
     private val hourly = Runnable { if (resumed) { refreshWallet(); scheduleHourly() } }
     private val healthy = Runnable { if (webView != null && pageReady) CrashGuard.markHealthy(this) }
@@ -149,17 +224,20 @@ class MainActivity : ComponentActivity() {
     private fun scheduleHourly() {
         ui.removeCallbacks(hourly)
         val now = System.currentTimeMillis()
-        val next = (now / 3_600_000L + 1) * 3_600_000L + 2_000L
+        val next = (now / 60_000L + 1) * 60_000L + 500L   // the wallet turns over each minute
         ui.postDelayed(hourly, next - now)
     }
 
     override fun onPause() {
         resumed = false
+        com.longestpipe.tlp.notices.NoticeListener.onChange = null
         // Gyre Lite and the organ must never play on after Home, an app switch or screen lock.
         webView?.evaluateJavascript("window.TLPHost&&TLPHost.stopInstruments()", null)
         snapshotPageStorage()
         ui.removeCallbacks(hourly)
+        ui.removeCallbacks(morningEnds)
         tiltSource.stop() // never listen while the home screen is not in front
+        gyreFeed.stop()
         webView?.onPause()
         super.onPause()
     }
@@ -244,6 +322,10 @@ class MainActivity : ComponentActivity() {
             importPageNotes()
             updateSensors()
             refreshWallet()
+            pushNotices()
+            pushMusicIcons()
+            pushMakingApps()
+            pushMorning()
             if (pendingUnlock && resumed) deliverUnlock()
         }
 
@@ -282,6 +364,9 @@ class MainActivity : ComponentActivity() {
         val want = resumed && pageReady && webView != null &&
             loadedMode?.experimental == true && !reduceMotion()
         if (want) tiltSource.start() else tiltSource.stop()
+        // Gyre's feed ignores reduce-motion and tilt modes: it is sound input, not animation.
+        val gyre = resumed && pageReady && webView != null && loadedMode?.experimental == true
+        if (gyre) gyreFeed.start() else gyreFeed.stop()
     }
 
     private fun onTilt(raw: Tilt, t: Tilt) {

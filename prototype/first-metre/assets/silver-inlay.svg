@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 76 273" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="alloy">
+   <stop stop-color="#584437"/><stop offset=".1" stop-color="#88766a"/><stop offset=".24" stop-color="#baa698"/><stop offset=".44" stop-color="#e2d6c7"/><stop offset=".55" stop-color="#cec4bc"/><stop offset=".86" stop-color="#978575"/><stop offset="1" stop-color="#4d4034"/>
+  </linearGradient>
+  <linearGradient id="light" x2="0" y2="1">
+   <stop stop-color="#534037"/><stop offset=".21" stop-color="#7f7169" stop-opacity="0"/><stop offset=".74" stop-color="#f3ece6" stop-opacity=".18"/><stop offset="1" stop-color="#584237"/>
+  </linearGradient>
+  <pattern id="brush" width="6" height="17" patternUnits="userSpaceOnUse">
+   <path stroke="#533722" stroke-opacity=".12" stroke-width=".6" d="M1 0v17M5 5v8"/><path stroke="#fff" stroke-opacity=".19" stroke-width=".6" d="M2 2v9M3 0v17"/>
+  </pattern>
+  <path id="plate" d="M19 0C26 28 69 54 72 84L72 176Q71 238 49 273L20 273Q4 237 4 209L4 99Q3 53 19 0Z"/>
+ </defs>
+ <use href="#plate" fill="url(#alloy)"/><use href="#plate" fill="url(#light)"/><use href="#plate" fill="url(#brush)"/>
+</svg>

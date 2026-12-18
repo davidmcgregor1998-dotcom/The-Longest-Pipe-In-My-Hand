@@ -1,5 +1,7 @@
 # The Longest Pipe (In My Hand)
 
+> **Current development** · [Claude handover and outstanding ideas](CLAUDE_HANDOFF.md) · [v0.5 home](prototype/first-metre/home-v05.html) · [Offline preview builder](tools/pipe-preview.cjs)
+
 An Android home environment for the Unihertz Jelly Star. A handheld instrument, not a dashboard, wellness app, mascot or endless feed.
 
 ## First experiment
@@ -8,7 +10,7 @@ Open `prototype/index.html` in a browser (after cloning or downloading the repos
 
 ## Design canon
 
-- A finite vertical pipe with rooms branching sideways from junctions. Return to the central junction instantly. A compact navigation rail makes long scrolling optional.
+- A finite vertical pipe with rooms branching sideways from junctions. Return to the central junction instantly. Keep controls on the objects and leave the screen edges clear.
 - Visible wiring: separate thin parallel rainbow strands, not rainbow gradients. Wires can eventually communicate actual events.
 - Custom tartan is a structural material, not wallpaper. The included demo tartan is a temporary procedural stand-in.
 - Diagnostic instruments, technical edge annotations, black and white, no shadows, 1px outlines. Reserve screen area for content. Ornament can be excessive; controls must remain simple and legible on a 3-inch screen.

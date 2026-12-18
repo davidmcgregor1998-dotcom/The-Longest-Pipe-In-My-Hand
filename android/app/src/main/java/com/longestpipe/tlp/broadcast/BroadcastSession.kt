@@ -48,6 +48,13 @@ object BroadcastSession {
         return if (left > 0) ((left + 59_999) / 60_000).toInt() else null
     }
 
+    /** Milliseconds of the running session since [since] (0 if none). */
+    fun liveMs(c: Context, since: Long): Long {
+        val started = prefs(c).getLong("startedAt", 0L); val ends = endsAt(c)
+        if (started <= 0L || ends <= 0L) return 0L
+        return (minOf(System.currentTimeMillis(), ends) - maxOf(started, since)).coerceAtLeast(0L)
+    }
+
     /** Explicit start from the terminal. Returns false if no app is chosen or it's unavailable. */
     fun start(a: Activity, minutes: Int): Boolean {
         val cn = AppChoice.component(a, AppRole.BROADCAST) ?: return false

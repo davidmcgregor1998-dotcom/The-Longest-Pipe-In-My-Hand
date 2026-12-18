@@ -49,7 +49,7 @@ object AppChoice {
         AlertDialog.Builder(a, android.R.style.Theme_Material_Dialog_NoActionBar)
             .setTitle("${label(a, role) ?: "That app"} isn't available")
             .setMessage("It may have been uninstalled or disabled. Choose another app, or install it and try again.")
-            .setPositiveButton("Choose app") { _, _ -> choose(a, role) }
+            .setPositiveButton("Choose app") { _, _ -> choose(a, role) { launch(a, role) } }
             .setNegativeButton("Close", null)
             .show()
     }

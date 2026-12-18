@@ -62,3 +62,11 @@ Native → page (optional for the page to adopt): `TLPHost.setWalletPreview(url)
 - [ ] Wallet: Apps → CHOOSE INSPIRATION FOLDER → pick a folder. The home wallet shows today's preview within a few seconds; tapping opens the full item; SKIP shows another.
 - [ ] App icons in Apps are legible at the system font scale of 1.3.
 - [ ] Classic and First Metre still selectable; Home, Back and the fallback screen behave as before.
+
+## Listening chamber services (issue #22)
+
+`openMusicService {service}` with `service` ∈ `spotify | bandcamp | nts | soundcloud` (any other key or value is
+rejected). Native maps the id to a fixed package (`com.spotify.music`, `com.bandcamp.android`,
+`com.ntslive.ntsradio`, `com.soundcloud.android`) and opens its launcher intent. If the app is missing, a dialog
+asks: open the service's official website, get the app from Play, or cancel. It never opens a different service.
+`TLPCapabilities.musicServices` lists the four ids. `<queries>` declares the four packages.
