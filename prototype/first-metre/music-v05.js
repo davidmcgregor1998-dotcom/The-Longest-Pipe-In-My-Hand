@@ -14,6 +14,8 @@ function init(dispatch,openRoom,stop){
  });
  ready();
 }
+let making=[];
+function makingApps(list){making=Array.isArray(list)?list.filter(a=>a&&typeof a.package==='string'&&typeof a.name==='string'):[];return true}
 function chamber(body,mode,dispatch,openRoom,jump){
  const make=mode==='Making',root=document.createElement('div');root.className='music-chamber';
  const status=document.createElement('small');status.setAttribute('aria-live','polite');
@@ -21,6 +23,8 @@ function chamber(body,mode,dispatch,openRoom,jump){
  if(make){
   item('Gyre','gyre',()=>jump('gyre-section'));
   item('Keyboard & drums','organ',()=>jump('organ-section'));
+  for(const a of making){item(a.name,'app',()=>{stop0();if(!dispatch('openApp',{package:a.package}))status.textContent=a.name+' opens on the phone.'});const b=root.lastElementChild;if(a.icon&&/^data:image\/png;base64,/.test(a.icon)){const im=document.createElement('img');im.className='making-icon';im.alt='';im.src=a.icon;b.insertBefore(im,b.lastElementChild)}}
+  if(!making.length){const n=document.createElement('small');n.textContent='Music apps on the phone appear here. Long-press any app in Apps to add it.';root.append(n)}
  }else if(mode==='Music'){
   item('Listening','listen',()=>openRoom('Listening'));
   item('Making','make',()=>openRoom('Making'));
@@ -37,5 +41,6 @@ function chamber(body,mode,dispatch,openRoom,jump){
  }
  root.append(status);body.append(root);
 }
-window.TLPMusicRaster={init,chamber};
+function stop0(){try{window.TLPInstruments&&TLPInstruments.stop()}catch(e){}}
+window.TLPMusicRaster={init,chamber,makingApps};
 })();

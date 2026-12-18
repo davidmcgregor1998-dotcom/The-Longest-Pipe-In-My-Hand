@@ -16,3 +16,7 @@
 .music-chamber-key[data-kind=spotify] .music-chamber-mark{background:#b9ceac}
 .music-chamber-key[data-kind=nts] .music-chamber-mark{background:#252b2a;color:#fff;font-size:14px}
 .music-chamber small{grid-column:1/-1;min-height:1.2em}
+
+/* Making room: the phone's own music apps, their icons stuck on the glass beside the written name */
+.music-chamber-key .making-icon{width:28px;height:28px;border-radius:6px;margin:0 10px 0 0;flex:none}
+.fog-room .chamber .music-chamber-key img.making-icon{border:0;box-shadow:0 2px 5px #0003;transform:rotate(-2deg);max-width:none;margin:0 12px 0 2px;display:block;width:30px;height:30px}

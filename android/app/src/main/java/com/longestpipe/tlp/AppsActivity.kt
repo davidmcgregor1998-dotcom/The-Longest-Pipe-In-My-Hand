@@ -167,6 +167,11 @@ class AppsActivity : ComponentActivity() {
             add((if (fav) "Remove from Favourites" else "Add to Favourites") to { store.move(key, if (fav) null else FolderRules.FAVOURITES); refresh() })
             add("Move to folder…" to { chooseFolder(e) })
             if (manual != null && !fav) add("Put back in $auto" to { store.move(key, null); refresh() })
+            val making = com.longestpipe.tlp.apps.MakingApps.isMaking(this@AppsActivity, e)
+            add((if (making) "Take out of Making" else "Add to Making (music room)") to {
+                com.longestpipe.tlp.apps.MakingApps.set(this@AppsActivity, e.component.packageName, !making)
+                Toast.makeText(this@AppsActivity, if (making) "Taken out of Making" else "In the Making room now", Toast.LENGTH_SHORT).show()
+            })
             add("Hide as a scrolling app" to {
                 com.longestpipe.tlp.broadcast.Scrolling.mark(this@AppsActivity, e.component.packageName, true)
                 all = all.filterNot { it.component.packageName == e.component.packageName }; refresh()

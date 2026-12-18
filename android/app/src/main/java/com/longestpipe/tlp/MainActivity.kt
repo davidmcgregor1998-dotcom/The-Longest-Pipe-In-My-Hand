@@ -148,6 +148,7 @@ class MainActivity : ComponentActivity() {
         scheduleHourly()
         com.longestpipe.tlp.notices.NoticeListener.onChange = { if (resumed) pushNotices() }
         pushNotices()
+        pushMakingApps() // apps may have been installed or added to Making since
         com.longestpipe.tlp.morning.Quiet.sync(this)
         com.longestpipe.tlp.morning.Alarm.schedule(this)
         pushMorning()
@@ -167,6 +168,26 @@ class MainActivity : ComponentActivity() {
     fun morningStep(stage: String) {
         if (!com.longestpipe.tlp.morning.Morning.advance(this, stage)) Log.i(TAG, "morning step $stage not accepted yet")
         pushMorning()
+    }
+
+    /** Installed music-making apps for the Making room: names, packages and 96 px icons. */
+    private fun pushMakingApps() {
+        if (!pageReady) return
+        io.execute {
+            val arr = org.json.JSONArray()
+            for (e in com.longestpipe.tlp.apps.MakingApps.installed(this)) {
+                val o = org.json.JSONObject().put("name", e.label).put("package", e.component.packageName)
+                try {
+                    val d = packageManager.getApplicationIcon(e.component.packageName)
+                    val bmp = android.graphics.Bitmap.createBitmap(96, 96, android.graphics.Bitmap.Config.ARGB_8888)
+                    val c = android.graphics.Canvas(bmp); d.setBounds(0, 0, 96, 96); d.draw(c)
+                    val bytes = java.io.ByteArrayOutputStream().also { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+                    o.put("icon", "data:image/png;base64," + android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP))
+                } catch (_: Exception) { }
+                arr.put(o)
+            }
+            runOnUiThread { if (pageReady) webView?.evaluateJavascript("window.TLPMusicRaster&&TLPMusicRaster.makingApps&&TLPMusicRaster.makingApps($arr)", null) }
+        }
     }
 
     /** Real icons of the installed listening apps, for the pump clips in the pub (images only). */
@@ -303,6 +324,7 @@ class MainActivity : ComponentActivity() {
             refreshWallet()
             pushNotices()
             pushMusicIcons()
+            pushMakingApps()
             pushMorning()
             if (pendingUnlock && resumed) deliverUnlock()
         }
