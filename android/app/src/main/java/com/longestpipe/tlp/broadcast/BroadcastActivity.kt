@@ -211,7 +211,7 @@ class BroadcastActivity : ComponentActivity() {
                 android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_NoActionBar)
                     .setMessage("In the next screen, open \"Picture-in-picture\" (sometimes under Advanced) and switch it off. " +
                         "${apps[i].label} will then stop when you leave it, instead of floating over the pipe.\n\n" +
-                        "To get rid of one that's floating now: drag it to the X at the bottom of the screen, or tap it once and press its X.")
+                        "If one is stuck on screen now and won't drag or close, press Force stop on that page first: it closes the app and its floating window.")
                     .setPositiveButton("Open App info") { _, _ ->
                         try {
                             startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
