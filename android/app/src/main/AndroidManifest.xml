@@ -171,5 +171,25 @@
             </intent-filter>
         </receiver>
             <service android:name=".capture.PhoneAudioService" android:exported="false" android:foregroundServiceType="mediaProjection" />
+            <!-- Share inbox (issue #27): preview + confirm, copies into one folder David chose. Not exported. -->
+        <activity android:name=".inbox.InboxActivity" android:exported="false" android:label="Send to inbox" />
+        <!-- "Send to inbox" in other apps' share menus: content:// and text only, forwarded for preview. -->
+        <activity
+            android:name=".inbox.ShareReceiverActivity"
+            android:exported="true"
+            android:label="Send to inbox (TLP)"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>

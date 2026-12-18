@@ -146,6 +146,9 @@ class SettingsActivity : ComponentActivity() {
                             }.setNegativeButton("Cancel", null).show()
                     })
                 }
+                add(Row.Action("SEND TO INBOX (FOR YOUR ASSISTANT) · " + (com.longestpipe.tlp.inbox.Inbox.folderName(ctx)?.uppercase() ?: "NO FOLDER YET")) {
+                    startActivity(android.content.Intent(ctx, com.longestpipe.tlp.inbox.InboxActivity::class.java))
+                })
                 val usageOn = com.longestpipe.tlp.broadcast.Scrolling.usageAccess(ctx)
                 add(Row.Action("COUNT ALL SCROLLING TIME (USAGE ACCESS) · ${if (usageOn) "ON" else "OFF"}", highlight = usageOn) {
                     android.app.AlertDialog.Builder(ctx, android.R.style.Theme_Material_Dialog_NoActionBar)

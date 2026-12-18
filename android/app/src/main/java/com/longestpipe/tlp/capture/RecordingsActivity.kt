@@ -277,6 +277,7 @@ class RecordingsActivity : ComponentActivity() {
             Btn("RENAME") { rename(f) },
             Btn("TRIM") { pausePlayback(); trimming = true; renderList() },
             Btn("SHARE") { share(f) },
+            Btn("INBOX") { pausePlayback(); com.longestpipe.tlp.inbox.Inbox.openWithFiles(this, listOf(f), "voice memo") },
             Btn("DELETE") { delete(f) },
         ))
         return box

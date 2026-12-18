@@ -139,13 +139,19 @@ class CaptureActivity : ComponentActivity() {
         val felt = Notepad.felt(this)
         val entries = try { CaptureStorage.notes(this).entries() } catch (_: Exception) { emptyList() }
         list.addView(TextView(this).apply {
-            text = if (entries.isEmpty()) "no notes yet" else "earlier · ${entries.size}"
+            text = if (entries.isEmpty()) "no notes yet" else "earlier · ${entries.size}  ·  send to inbox ›"
+            if (entries.isNotEmpty()) setOnClickListener {
+                val all = entries.asReversed().joinToString("\n\n") { "## ${it.stamp}\n\n${it.text}" } + "\n"
+                com.longestpipe.tlp.inbox.Inbox.openWithText(context, "notes " + java.text.SimpleDateFormat("yyyy-MM-dd HH.mm", java.util.Locale.UK).format(java.util.Date()) + ".txt", all)
+            }
             setTextColor(Notepad.INK_FAINT); typeface = felt; setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
             setPadding(0, Notepad.dp(context, 18f).toInt(), 0, 0)
         })
         entries.take(50).forEach { n ->
             list.addView(TextView(this).apply {
-                text = n.stamp; setTextColor(Notepad.INK_FAINT); typeface = felt; setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                text = n.stamp + "  ›"; setTextColor(Notepad.INK_FAINT); typeface = felt; setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                // tap the date: send just this note to the inbox (as plain text)
+                setOnClickListener { com.longestpipe.tlp.inbox.Inbox.openWithText(context, "note " + n.stamp.replace(':', '.') + ".txt", n.text + "\n") }
                 gravity = Gravity.END; setPadding(0, Notepad.dp(context, 12f).toInt(), 0, 0)
             })
             list.addView(RuledTextView(this).apply {
