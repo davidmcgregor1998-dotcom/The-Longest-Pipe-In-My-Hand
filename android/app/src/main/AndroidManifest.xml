@@ -10,6 +10,9 @@
     <!-- The morning: hide notifications with Do Not Disturb (David grants access), and re-arm after a restart. -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Voice Memos "record what the phone plays": Android's playback capture, started by David each time, with a notification. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <!-- Optional: only works if David grants Usage access in Android settings (Broadcast counts all scrolling time). -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
     <!-- Only for the broadcast "time's up" message; asked for when a session first starts. -->
@@ -167,5 +170,6 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+            <service android:name=".capture.PhoneAudioService" android:exported="false" android:foregroundServiceType="mediaProjection" />
     </application>
 </manifest>

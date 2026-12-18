@@ -57,6 +57,9 @@ class BroadcastActivity : ComponentActivity() {
         col.addView(Ui.text(this, "Scrolling apps are hidden from Apps; this is the way in. Today: $today min" +
             (if (Scrolling.usageAccess(this)) " (all routes)." else " (sessions here).") +
             " When the time is up you get one message that taps back home.", 13f, Ui.DIM).apply { setPadding(0, Ui.dp(context, 4f), 0, Ui.dp(context, 10f)); setLineSpacing(0f, 1.25f) })
+        col.addView(Ui.button(this, "MINI PLAYER STUCK OVER THE PIPE? TURN OFF FLOATING (PICTURE-IN-PICTURE) →") { stopFloating() }.apply {
+            textSize = 11f; setTextColor(Ui.DIM); setPadding(0, 0, 0, Ui.dp(context, 10f))
+        })
 
         val label = BroadcastSession.appLabel(this)
         val left = BroadcastSession.minutesLeft(this)
@@ -190,6 +193,32 @@ class BroadcastActivity : ComponentActivity() {
         val rnd = java.util.Random()
         repeat(6) { if (pool.isNotEmpty()) try { pool[rnd.nextInt(pool.size)]()?.let { return it } } catch (_: Exception) { } }
         return "" to FALLBACK[rnd.nextInt(FALLBACK.size)]
+    }
+
+    /**
+     * YouTube's mini player is Android's picture-in-picture: it belongs to YouTube and the system,
+     * and a home screen can't close it. Android lets each app's floating be switched off in its
+     * App info (Picture-in-picture); this opens that page for the scrolling app chosen.
+     */
+    private fun stopFloating() {
+        val me = android.os.Process.myUserHandle()
+        val apps = com.longestpipe.tlp.apps.AppCatalog.load(this).filter { it.user == me && Scrolling.isScrolling(this, it.component.packageName) }
+            .distinctBy { it.component.packageName }
+        if (apps.isEmpty()) return
+        android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_NoActionBar)
+            .setTitle("Turn off floating for…")
+            .setItems(apps.map { it.label }.toTypedArray()) { _, i ->
+                android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_NoActionBar)
+                    .setMessage("In the next screen, open \"Picture-in-picture\" (sometimes under Advanced) and switch it off. " +
+                        "${apps[i].label} will then stop when you leave it, instead of floating over the pipe.\n\n" +
+                        "To get rid of one that's floating now: drag it to the X at the bottom of the screen, or tap it once and press its X.")
+                    .setPositiveButton("Open App info") { _, _ ->
+                        try {
+                            startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                android.net.Uri.fromParts("package", apps[i].component.packageName, null)))
+                        } catch (_: Exception) { Toast.makeText(this, "COULDN'T OPEN APP INFO", Toast.LENGTH_SHORT).show() }
+                    }.setNegativeButton("Cancel", null).show()
+            }.setNegativeButton("Cancel", null).show()
     }
 
     private fun startSession() {
