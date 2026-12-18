@@ -9,7 +9,7 @@ import org.junit.Test
 class InboxRulesTest {
     @Test fun namesAreSingleSafeFiles() {
         assertEquals("a_b.txt", InboxRules.clean("a/b.txt"))
-        assertEquals("secret", InboxRules.clean("../.secret").trimStart('_'))
+        assertEquals("_.secret", InboxRules.clean("../.secret"))
         assertEquals("file", InboxRules.clean("   "))
         val long = InboxRules.clean("x".repeat(300) + ".m4a")
         assertTrue(long.length <= 120); assertTrue(long.endsWith(".m4a"))
