@@ -23,8 +23,15 @@ object MakingRules {
         "com.imageline.FLM" to "FL Studio Mobile",
         "com.extreamsd.aemobile" to "Audio Evolution Mobile",
         "com.extreamsd.aemobiledemo" to "Audio Evolution (trial)",
+        // one-off, playful, phone-specific instruments
+        "com.thiiird.fang" to "Fang Synth",
+        "com.AffinityBlue.NodeBeat" to "NodeBeat",
+        "com.AffinityBlue.NodeBeatFree" to "NodeBeat",
+        "org.sensors2.osc" to "Sensors2OSC",
     )
-    private val WORDS = listOf("koala", "mobmuplat", "droidparty", "caustic", "g-stomper", "sunvox", "fl studio", "audio evolution", "bandlab", "drc - polyphonic")
+    private val WORDS = listOf("koala", "mobmuplat", "droidparty", "caustic", "g-stomper", "sunvox", "fl studio", "audio evolution", "bandlab", "drc - polyphonic",
+        "fang synth", "fyoumbox", "theremin", "kaossilator", "phonopaper", "pixitracker", "nature - oscillator", "virtual ans",
+        "spectrumgen", "pixelwave", "fractal bits", "nodebeat", "sensors2osc", "pixilang")
 
     fun isMaking(pkg: String, label: String, added: Set<String>, removed: Set<String>): Boolean {
         if (pkg in removed) return false
