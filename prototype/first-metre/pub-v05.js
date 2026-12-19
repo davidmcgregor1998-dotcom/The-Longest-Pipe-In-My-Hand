@@ -14,7 +14,7 @@
 const css=`#room:has(.pub){overflow:hidden;background:transparent!important}
 #room:has(.pub) #roomTitle{display:none!important}
 #room:has(.pub) #back{position:relative;z-index:3;background:none!important;border:0!important;box-shadow:none!important;color:rgba(255,255,255,.82)!important;font:500 34px/1 TLPHand,cursive;min-width:48px;min-height:44px;text-shadow:0 1px 3px rgba(0,0,0,.35)}
-body:has(.pub) #pipe{opacity:0!important;transition:opacity .3s}
+body:has(#room:not([hidden]) .pub) #pipe{opacity:0!important;transition:opacity .3s}
 .pub{position:absolute;inset:0;z-index:1;touch-action:none;-webkit-backdrop-filter:blur(7px) saturate(.85);backdrop-filter:blur(7px) saturate(.85)}
 .pub canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .pub-foot{position:absolute;left:0;right:0;bottom:6px;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:0 16px;font:500 19px/1 TLPHand,cursive;color:rgba(255,255,255,.7);text-shadow:0 1px 3px rgba(0,0,0,.3)}
@@ -240,6 +240,8 @@ function mount(body,services0,dispatch,status){
  }
 
  function frame(t){
+  // room closed: take the pint away (stops drawing and the motion sensor, and gives the pipe back)
+  const room=pub.closest('#room');if(room&&room.hidden){listening++;pub.remove()}
   if(!pub.isConnected){removeEventListener('devicemotion',onMotion);return}
   const dt=Math.min(.05,(t-(last||t))/1000);last=t;fdt=dt;time+=dt;
   const w=pub.clientWidth,h=pub.clientHeight,k=Math.min(2,devicePixelRatio||1);
