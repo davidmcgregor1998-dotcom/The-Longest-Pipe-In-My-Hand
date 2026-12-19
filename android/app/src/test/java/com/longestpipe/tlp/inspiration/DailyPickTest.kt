@@ -57,4 +57,16 @@ class DailyPickTest {
         assertEquals(DailyPick.rotation(names, "s", 0), DailyPick.rotation(names, "s", 6, after))
         assertEquals(0, DailyPick.browseOffset(2, 3, -1, 1))
     }
+
+    @Test fun aBigFolderIsSpreadThroughTheCycleNotClumped() {
+        val names = (1..60).map { "screenshots/shot$it.png" } + (1..10).map { "paintings/p$it.jpg" } +
+            (1..10).map { "film/f$it.jpg" }
+        val seq = DailyPick.order(names, "x").map { names[it].substringBefore('/') }
+        assertEquals(names.indices.toSet(), DailyPick.order(names, "x").toSet()) // each item once
+        // every quarter of the cycle holds some of each small folder
+        for (q in 0 until 4) {
+            val part = seq.subList(q * 20, q * 20 + 20)
+            assertTrue("quarter $q: $part", part.count { it == "paintings" } in 1..5 && part.count { it == "film" } in 1..5)
+        }
+    }
 }

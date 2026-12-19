@@ -33,8 +33,8 @@ import kotlin.math.min
 object Inspiration {
     private const val TAG = "TLP/Inspiration"
     private const val PREFS = "tlp.inspiration"
-    private const val MAX_ITEMS = 2000
-    private const val MAX_DEPTH = 2
+    private const val MAX_ITEMS = 20000
+    private const val MAX_DEPTH = 8
 
     enum class Kind { IMAGE, TEXT, PDF }
 
@@ -70,11 +70,15 @@ object Inspiration {
     private fun dayString(): String = SimpleDateFormat("yyyy-MM-dd", Locale.UK).format(Date())
 
     // The folder listing is cached for a few minutes: walking the folder every minute is wasteful.
-    @Volatile private var cached: Pair<Long, List<Item>>? = null
-    private fun listCached(c: Context): List<Item> {
+    // The order is cached with it, so a big archive isn't re-shuffled every minute.
+    private class Listing(val at: Long, val items: List<Item>, val salt: String, val order: List<Int>)
+    @Volatile private var cached: Listing? = null
+    private fun listCached(c: Context): Listing {
         val now = System.currentTimeMillis()
-        cached?.let { (at, items) -> if (now - at < 5 * 60_000L) return items }
-        return list(c).also { cached = now to it }
+        val salt = salt(c)
+        cached?.let { if (now - it.at < 10 * 60_000L && it.salt == salt) return it }
+        val items = list(c)
+        return Listing(now, items, salt, DailyPick.order(items.map { it.name }, salt)).also { cached = it }
     }
     fun forgetListing() { cached = null }
 
@@ -147,9 +151,10 @@ object Inspiration {
     fun today(c: Context): Today? = pick(c, minuteNow(), skips(c, dayString()))
 
     private fun pick(c: Context, minute: Long, offset: Int): Today? {
-        val items = listCached(c)
+        val listing = listCached(c)
+        val items = listing.items
         if (items.isEmpty()) return null
-        val i = DailyPick.rotation(items.map { it.name }, salt(c), minute, offset)
+        val i = listing.order[Math.floorMod(minute + offset, items.size.toLong()).toInt()]
         return Today(items[i], i, items.size, "m$minute", minute + offset)
     }
 

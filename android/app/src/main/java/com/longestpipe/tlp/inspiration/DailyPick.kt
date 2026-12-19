@@ -11,15 +11,30 @@ object DailyPick {
     }
 
     /**
-     * Rotation (15 Dec): one item a minute, stepping through a per-install shuffled order so every item
-     * comes round once per cycle. [order] ranks each item by SHA-256(salt + name); [minute] is minutes
-     * since the epoch; skips move the rotation on.
+     * Rotation: one item a minute, stepping through a per-install order so every item comes round once
+     * per cycle. [minute] is minutes since the epoch; skips move the rotation on.
      */
     fun rotation(names: List<String>, salt: String, minute: Long, skips: Int = 0): Int {
         require(names.isNotEmpty())
-        val ranked = names.indices.sortedWith(compareBy({ rank(salt + names[it]) }, { names[it] }))
-        val pos = Math.floorMod(minute + skips, names.size.toLong()).toInt()
-        return ranked[pos]
+        val ranked = order(names, salt)
+        return ranked[Math.floorMod(minute + skips, names.size.toLong()).toInt()]
+    }
+
+    /**
+     * The cycle order (19 Dec: "similar pictures every time"). Each folder's items are shuffled, then
+     * spread evenly through the whole cycle, so neighbouring minutes come from different folders and a
+     * big folder of near-identical shots can't clump. Item k of a folder of n sits at (k + jitter) / n.
+     */
+    fun order(names: List<String>, salt: String): List<Int> {
+        val key = DoubleArray(names.size)
+        names.indices.groupBy { names[it].substringBeforeLast('/', "") }.values.forEach { group ->
+            val n = group.size.toDouble()
+            group.sortedWith(compareBy({ rank(salt + names[it]) }, { names[it] })).forEachIndexed { k, i ->
+                val jitter = (rank("$salt~${names[i]}") ushr 11).toDouble() / (1L shl 53).toDouble()
+                key[i] = (k + jitter) / n
+            }
+        }
+        return names.indices.sortedWith(compareBy({ key[it] }, { names[it] }))
     }
 
     private fun rank(s: String): Long {
