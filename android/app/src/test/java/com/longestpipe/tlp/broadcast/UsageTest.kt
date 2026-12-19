@@ -31,12 +31,36 @@ class UsageTest {
     @Test fun codeComesFromThePrayerAndMatchesLoosely() {
         val text = "Give us this day our daily bread. And forgive us our debts, as we forgive our debtors."
         val (cue, answer) = Usage.code(text, 3, seed = 4)!!
-        assertTrue(text.contains(cue)); assertEquals(3, Usage.words(answer).size)
+        val w = Usage.words(text).map(Usage::norm)
+        val c = Usage.words(cue).map(Usage::norm); val a = Usage.words(answer).map(Usage::norm)
+        assertEquals(3, a.size)
+        assertTrue((0..w.size - c.size - 3).any { w.subList(it, it + c.size) == c && w.subList(it + c.size, it + c.size + 3) == a })
         assertTrue(Usage.matches(answer.uppercase() + "  ", answer))
         assertTrue(Usage.matches("our daily, bread", "our daily bread"))
         assertFalse(Usage.matches("our daily", "our daily bread"))
+        assertFalse(Usage.matches("", "our daily bread"))
         assertNotNull(Usage.code(text, 10, 99))
         assertEquals(null, Usage.code("too short", 5, 0))
+    }
+
+    @Test fun apostrophesHyphensAndAccentsDontTripItUp() {
+        assertTrue(Usage.matches("the Lord's prayer", "the Lord’s prayer"))   // straight vs curly
+        assertTrue(Usage.matches("thy kingdom", "thy  kingdom,"))
+        assertTrue(Usage.matches("everlasting life", "ever-lasting life"))
+        assertTrue(Usage.matches("o er the", "o’er the"))
+        assertTrue(Usage.matches("dhimahi", "dhīmahi"))
+        assertFalse(Usage.matches("the lords prayers", "the Lord’s prayer"))
+        assertTrue(Usage.typeable("Our Father, which art in heaven")); assertTrue(Usage.typeable("Om bhūr bhuvaḥ svaḥ"))
+        assertFalse(Usage.typeable("بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ"))
+    }
+
+    @Test fun theCueOccursOnlyOnceSoTheAnswerIsUnambiguous() {
+        val litany = "Lord have mercy. Christ have mercy. Lord have mercy upon us all. Lord have mercy on the sick and the dying tonight."
+        for (seed in 0L..40L) {
+            val (cue, _) = Usage.code(litany, 2, seed)!!
+            val c = Usage.words(cue).map(Usage::norm); val w = Usage.words(litany).map(Usage::norm)
+            assertEquals("cue '$cue' seed $seed", 1, (0..w.size - c.size).count { w.subList(it, it + c.size) == c })
+        }
     }
 }
 

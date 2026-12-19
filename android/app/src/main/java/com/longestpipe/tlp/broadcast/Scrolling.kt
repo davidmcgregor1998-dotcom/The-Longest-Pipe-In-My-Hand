@@ -99,19 +99,55 @@ object Usage {
     /** Visible cost on the home, 0..1 (fog and grey); two hours is the most it shows. */
     fun cost(minutes: Int): Float = (minutes / 120f).coerceIn(0f, 1f)
 
-    fun words(text: String): List<String> = Regex("[\\p{L}\\p{N}']+").findAll(text).map { it.value }.toList()
+    /** Words as shown: letters, digits and apostrophes (straight or curly) held together. */
+    fun words(text: String): List<String> = Regex("[\\p{L}\\p{M}\\p{N}'’‘ʼ]+").findAll(text).map { it.value }.toList()
 
     /**
-     * The code: [n] consecutive words that follow a cue of a few words, so they can only be found by
-     * reading. Returns (cue, answer) or null if the text is too short.
+     * A word as compared: lower case, accents off, apostrophes dropped — so "Lord’s", "Lord's" and
+     * "Lords" are the same, and so are "ā" and "a".
      */
-    fun code(text: String, n: Int, seed: Long): Pair<String, String>? {
-        val w = words(text); val cueLen = 2
-        if (w.size < cueLen + n) return null
-        val starts = (cueLen..(w.size - n)).toList()
-        val i = starts[Math.floorMod(seed, starts.size.toLong()).toInt()]
-        return w.subList(i - cueLen, i).joinToString(" ") to w.subList(i, i + n).joinToString(" ")
+    fun norm(w: String): String = java.text.Normalizer.normalize(w.lowercase(), java.text.Normalizer.Form.NFD)
+        .replace(Regex("\\p{M}+"), "").replace(Regex("['’‘ʼ]"), "")
+
+    /** Can this be typed on an ordinary keyboard? (Mostly Latin letters once accents are off.) */
+    fun typeable(text: String): Boolean {
+        val letters = norm(text).filter { it.isLetter() }
+        if (letters.isEmpty()) return false
+        return letters.count { it in 'a'..'z' } >= letters.length * 0.97
     }
 
-    fun matches(typed: String, answer: String): Boolean = words(typed).map { it.lowercase() } == words(answer).map { it.lowercase() }
+    /**
+     * The code: [n] consecutive words that follow a cue, so they can only be found by reading.
+     * The cue is chosen (and lengthened up to five words) so it appears only once in the prayer —
+     * litanies repeat themselves. Returns (cue, answer) or null if the text is too short.
+     */
+    fun code(text: String, n: Int, seed: Long): Pair<String, String>? {
+        val w = words(text); val k = w.map(::norm)
+        if (w.size < 2 + n) return null
+        fun count(from: Int, len: Int): Int {
+            val cue = k.subList(from, from + len); var c = 0
+            for (j in 0..k.size - len) if (k.subList(j, j + len) == cue) c++
+            return c
+        }
+        val starts = (2..(w.size - n)).toList()
+        val first = Math.floorMod(seed, starts.size.toLong()).toInt()
+        for (len in 2..5) {
+            for (step in starts.indices) {
+                val i = starts[(first + step) % starts.size]
+                if (i - len < 0) continue
+                if (count(i - len, len) == 1) return w.subList(i - len, i).joinToString(" ") to w.subList(i, i + n).joinToString(" ")
+            }
+        }
+        val i = starts[first]
+        return w.subList(i - 2, i).joinToString(" ") to w.subList(i, i + n).joinToString(" ")
+    }
+
+    /**
+     * Right if the same letters come in the same order: spaces, punctuation, capitals, accents
+     * and apostrophes don't matter, and "ever-lasting" may be typed "everlasting".
+     */
+    fun matches(typed: String, answer: String): Boolean {
+        val t = words(typed).joinToString("") { norm(it) }
+        return t.isNotEmpty() && t == words(answer).joinToString("") { norm(it) }
+    }
 }
