@@ -101,9 +101,9 @@ function mount(body,services0,dispatch,status){
     (original prompts after Pauline Oliveros's Deep Listening; her own texts aren't reproduced) */
  const LISTEN=['put the phone down','listen for the furthest sound you can hear','now the nearest one: your breath counts',
   'find a sound that was there all along','let every sound be the same size','when one stops, listen to what is left','after Pauline Oliveros'];
- let listening=0;
- function listen(){const run=++listening;let i=0;note.style.transition='opacity 1.6s';
-  const step=()=>{if(run!==listening||!pub.isConnected)return;if(i>=LISTEN.length){note.style.opacity='0';setTimeout(()=>{if(run===listening){note.textContent='';note.style.opacity='1';fresh(true)}},1800);return}
+ let listening=0,calm=0,calmTo=0; // calm: the glasses fade away while the listening text is up
+ function listen(){const run=++listening;let i=0;calmTo=1;note.style.transition='opacity 1.6s';
+  const step=()=>{if(run!==listening||!pub.isConnected)return;if(i>=LISTEN.length){note.style.opacity='0';setTimeout(()=>{if(run===listening){note.textContent='';note.style.opacity='1';calmTo=0;fresh(true)}},1800);return}
    note.style.opacity='0';setTimeout(()=>{if(run!==listening)return;note.textContent=LISTEN[i];note.style.opacity=i===LISTEN.length-1?'.6':'1';i++;setTimeout(step,i===LISTEN.length?4000:9000)},900)};
   step()}
  open.onclick=go;label();fresh(false);
@@ -247,9 +247,10 @@ function mount(body,services0,dispatch,status){
   ctx.setTransform(k,0,0,k,0,0);ctx.clearRect(0,0,w,h);
   ctx.fillStyle='rgba(214,224,230,.13)';ctx.fillRect(0,0,w,h); // frosted pane (the view behind is blurred by CSS)
 
+  calm+=(calmTo-calm)*Math.min(1,dt*1.4);const show=1-calm;foot.style.opacity=String(1-calm*.85);
   if(!dragging)pos+=(target-pos)*Math.min(1,dt*8);
   const front=mod(Math.round(pos));
-  if(front!==cur){cur=front;listening++;note.style.opacity='1';fresh(false);label()}
+  if(front!==cur){cur=front;listening++;calmTo=0;note.style.opacity='1';fresh(false);label()}
   const d=D(),G=GLASSES[d.glass];
 
   // the front drink: the surface follows gravity, quickly and only slightly sloshy
@@ -267,18 +268,20 @@ function mount(body,services0,dispatch,status){
 
   // lazy Susan: the front glass big and centred, the others round the back
   const floorY=h-64,H0=Math.min(floorY-96,w*1.25),cx=w/2,spread=w*.42;
-  ctx.save();ctx.translate(cx,floorY-h*.035);ctx.scale(1,.15);ctx.fillStyle='rgba(255,255,255,.05)';ctx.strokeStyle='rgba(255,255,255,.12)';ctx.lineWidth=6;
+  ctx.save();ctx.globalAlpha=show;ctx.translate(cx,floorY-h*.035);ctx.scale(1,.15);ctx.fillStyle='rgba(255,255,255,.05)';ctx.strokeStyle='rgba(255,255,255,.12)';ctx.lineWidth=6;
   ctx.beginPath();ctx.arc(0,0,w*.47,0,7);ctx.fill();ctx.stroke();ctx.restore();
   const order=services.map((s,i)=>{const th=(i-pos)*2*Math.PI/N;return{i,th,z:Math.cos(th)}}).sort((a,b)=>a.z-b.z);
   for(const gl of order){const z=(gl.z+1)/2,sc=.42+.58*z*z;
-   drawGlass({cx:cx+Math.sin(gl.th)*spread,base:floorY-(1-z)*h*.075,H:H0*sc,theta:gl.th,alpha:.4+.6*z,id:services[gl.i][0],front:gl.i===cur&&z>.97,a:ang})}
+   drawGlass({cx:cx+Math.sin(gl.th)*spread,base:floorY-(1-z)*h*.075,H:H0*sc,theta:gl.th,alpha:(.4+.6*z)*show,id:services[gl.i][0],front:gl.i===cur&&z>.97,a:ang})}
   // the pour, then the drops it sheds
+  ctx.save();ctx.globalAlpha=show;
   if(flow>.01){const lip=lowLip(G,ang),X=cx+lip[0]*H0,Y=floorY-H0+lip[1]*H0,G2=[Math.sin(ang),Math.cos(ang)];
    const side=lip[0]>0?1:-1,dir=[side*.7+G2[0]*.5,G2[1]*.5],l=Math.hypot(dir[0],dir[1])||1;
    drawPour(X,Y,H0,[dir[0]/l,dir[1]/l],G2,flow,F>.01?d.c[2]:d.c[0])}
   for(let i=drops.length-1;i>=0;i--){const q=drops[i];q.vx+=900*dt*Math.sin(ang);q.vy+=900*dt*Math.cos(ang);q.x+=q.vx*dt;q.y+=q.vy*dt;
    if(q.y>h+20||q.x<-20||q.x>w+20||q.y<-60){drops.splice(i,1);continue}ctx.fillStyle=q.c;ctx.beginPath();ctx.arc(q.x,q.y,q.r,0,7);ctx.fill()}
   if(drops.length>120)drops.splice(0,drops.length-120);
+  ctx.restore();
   hint.textContent=motion?'drag to turn · tip to drink':'drag to turn';
   if(window.__tlpPubDebug)pub.dataset.state=[V.toFixed(3),F.toFixed(3),ang.toFixed(2),cur,pos.toFixed(2),flow.toFixed(3)].join(' ');
   requestAnimationFrame(frame);

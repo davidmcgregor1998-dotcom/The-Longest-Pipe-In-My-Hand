@@ -26,3 +26,15 @@ Verdict: "elite". Logged so a later session can pick the ideas up.
 ## Open questions
 - How many glasses fit on the tray before it stops working on the Jelly Star's screen.
 - Which drink goes with which app (Bandcamp was argued between mead, IPA flagon and hipster IPA).
+
+## For design (ChatGPT): where the pub lives
+Everything is in `prototype/first-metre/pub-v05.js` (one canvas, no images except the app icons
+the phone sends). Safe to change without touching physics:
+- `DRINK` — per app: colours `[top, deep, head]`, `haze` (cloudiness), `glass`, `head` and `vol`
+  (shares of the glass), `water:true` for clear drinks.
+- `GLASSES` — glass profiles: right-hand half-widths from rim (y 0) to bottom, in glass heights;
+  `glass(profile,{stem:[y0,y1,width],foot})` for stemmed glasses. The physics reads the same
+  profile, so any closed shape pours correctly; keep the rim as the first point.
+- `drawGlass()` — highlights, base, rim, condensation; `printLogo()` — how the icon is printed;
+  `drawPour()` — the stream. The water glass's prompts are `LISTEN`.
+Test page: `first-metre/home-v05.html` → Listening; `TLPPub._gravity(x,y)` tips it from the console.
