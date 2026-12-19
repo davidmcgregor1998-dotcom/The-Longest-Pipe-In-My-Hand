@@ -179,14 +179,14 @@ class BroadcastActivity : ComponentActivity() {
      */
     private fun prayerText(): Pair<String, String> {
         val pool = mutableListOf<() -> Pair<String, String>?>()
-        com.longestpipe.tlp.love.PrayerBook.summonable(this).filter { Usage.words(it.text).size >= 25 && Usage.typeable(it.text) }.forEach { e ->
+        com.longestpipe.tlp.love.PrayerBook.summonable(this).filter { Usage.words(it.text).size in 25..MAX_WORDS && Usage.typeable(it.text) }.forEach { e ->
             pool += { (listOf(e.title, e.author).filter { it.isNotBlank() }.joinToString(" — ")) to e.text }
         }
         try {
             com.longestpipe.tlp.love.Prayers.list(this).filter { it.kind == com.longestpipe.tlp.inspiration.Inspiration.Kind.TEXT }.forEach { item ->
                 pool += {
                     com.longestpipe.tlp.inspiration.Inspiration.readText(this, item.uri, 20_000).trim()
-                        .takeIf { Usage.words(it).size >= 25 && Usage.typeable(it) }?.let { item.name.substringAfterLast('/').substringBeforeLast('.') to it }
+                        .takeIf { Usage.words(it).size in 25..MAX_WORDS && Usage.typeable(it) }?.let { item.name.substringAfterLast('/').substringBeforeLast('.') to it }
                 }
             }
         } catch (_: Exception) { }
@@ -252,6 +252,8 @@ class BroadcastActivity : ComponentActivity() {
     }
 
     companion object {
+        /** Long enough to read, short enough not to be five pages: about two pages at most. */
+        const val MAX_WORDS = 1000
         /** Used only until the prayer folder has text prayers (King James Version; Serenity Prayer). */
         val FALLBACK = listOf(
             "Our Father which art in heaven, Hallowed be thy name. Thy kingdom come. Thy will be done in earth, as it is in heaven. " +
