@@ -269,16 +269,7 @@ function mount(body,services0,dispatch,status){
     const ends=fp.edge.map(p=>dot(p,tg));
     const mid=ends.length?(Math.min(...ends)+Math.max(...ends))*.5:0;
     const span=Math.max(wr*1.25,depth/H*3.2,.63);
-    if(photo){
-     ctx.globalAlpha=alpha*(id==='nts'?.46:.58);
-     const tile=span*H,ht=tile*.42;
-     const x=(mid-span/2)*H,y=sl*H-ht;
-     for(let i=-1;i<=1;i++){
-      if(i!==0&&Math.abs(a)<.25)continue;
-      ctx.drawImage(malt,0,0,1254,540,x+i*tile,y,tile,ht);
-     }
-     ctx.globalAlpha=alpha;
-    }
+    // (19 Dec, David: no photo of bubbles on the head; it read as a pasted picture while pouring)
     // Scatter light in the crown, absorb it near the wet underside.
     g=ctx.createLinearGradient(0,sf*H,0,sl*H);
     g.addColorStop(0,'#fffef8bf');g.addColorStop(.24,'#fffef531');g.addColorStop(.68,'#fff9ee0d');
@@ -298,9 +289,9 @@ function mount(body,services0,dispatch,status){
       ctx.globalAlpha=alpha*(id==='nts'?.027:d.haze>.2?.68:.48);
       // Keep the backlight fixed to the glass as the surface moves.
       const height=G.bottom*H*.61;
-      ctx.drawImage(malt,0,655,1254,599,cx-width/2,base-H+G.bottom*H-height,width,height);
+      ctx.drawImage(malt,0,800,1254,454,cx-width/2,base-H+G.bottom*H-height,width,height);
       ctx.scale(1,-1);
-      ctx.drawImage(malt,0,655,1254,599,cx-width/2,H-base-G.bottom*H+height,width,height);
+      ctx.drawImage(malt,0,800,1254,454,cx-width/2,H-base-G.bottom*H+height,width,height);
       ctx.scale(1,-1);
       ctx.globalAlpha=alpha;
      }
