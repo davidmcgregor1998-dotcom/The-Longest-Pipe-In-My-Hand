@@ -41,6 +41,9 @@ import java.util.Locale
 class CaptureActivity : ComponentActivity() {
 
     private lateinit var list: LinearLayout
+    private lateinit var writing: LinearLayout  // date, title, page, bin
+    private lateinit var viewer: LinearLayout   // an earlier note, opened in full where the writing was
+    private lateinit var scroll: ScrollView
     private lateinit var fire: FireView
     private var editor: RuledEditText? = null
     private var titleField: android.widget.EditText? = null
@@ -55,7 +58,7 @@ class CaptureActivity : ComponentActivity() {
 
         // leather bar: Back · Notes · Save
         val bar = LeatherBar(this).apply { minimumHeight = dp(52f) }
-        bar.addView(Notepad.pill(this, "‹ Back") { finish() }, FrameLayout.LayoutParams(-2, -2, Gravity.START or Gravity.CENTER_VERTICAL).apply { leftMargin = dp(8f); bottomMargin = dp(4f) })
+        bar.addView(Notepad.pill(this, "‹ Back") { if (openStamp != null) closeNote() else finish() }, FrameLayout.LayoutParams(-2, -2, Gravity.START or Gravity.CENTER_VERTICAL).apply { leftMargin = dp(8f); bottomMargin = dp(4f) })
         bar.addView(TextView(this).apply {
             text = "Notes"; setTextColor(Color.WHITE); setShadowLayer(1f, 0f, -1f, Color.argb(170, 0, 0, 0))
             typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
@@ -69,7 +72,11 @@ class CaptureActivity : ComponentActivity() {
             background = PaperDrawable(context)
             setPadding(dp(44f), dp(6f), dp(14f), 0)
         }
-        page.addView(TextView(this).apply {
+        writing = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        page.addView(writing, LinearLayout.LayoutParams(-1, -2))
+        viewer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
+        page.addView(viewer, LinearLayout.LayoutParams(-1, -2))
+        writing.addView(TextView(this).apply {
             text = SimpleDateFormat("EEE d MMM  HH:mm", Locale.UK).format(Date())
             setTextColor(Notepad.INK_FAINT); typeface = felt; setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f); gravity = Gravity.END
         })
@@ -87,7 +94,7 @@ class CaptureActivity : ComponentActivity() {
             setPadding(0, dp(2f), 0, dp(2f)); addTextChangedListener(feed)
         }
         titleField = t
-        page.addView(t, LinearLayout.LayoutParams(-1, -2))
+        writing.addView(t, LinearLayout.LayoutParams(-1, -2))
         val e = RuledEditText(this).apply {
             setTextColor(Notepad.INK); setHintTextColor(Notepad.INK_FAINT)
             hint = "write…"
@@ -101,9 +108,9 @@ class CaptureActivity : ComponentActivity() {
             addTextChangedListener(feed)
         }
         editor = e
-        page.addView(e, LinearLayout.LayoutParams(-1, -2))
+        writing.addView(e, LinearLayout.LayoutParams(-1, -2))
         // a little bin, which asks first (the old "tear off & discard" was too easy to hit)
-        page.addView(BinView(this).apply {
+        writing.addView(BinView(this).apply {
             contentDescription = "Delete what you've written"
             setOnClickListener {
                 if (e.text.isNullOrBlank() && t.text.isNullOrBlank()) return@setOnClickListener
@@ -115,7 +122,7 @@ class CaptureActivity : ComponentActivity() {
         // room at the bottom so the last note can be scrolled up out of the flames
         page.addView(View(this), LinearLayout.LayoutParams(-1, (resources.displayMetrics.heightPixels * 0.2f).toInt()))
 
-        val scroll = ScrollView(this).apply { background = PaperDrawable(context); isFillViewport = true; addView(page) }
+        scroll = ScrollView(this).apply { background = PaperDrawable(context); isFillViewport = true; addView(page) }
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(bar, LinearLayout.LayoutParams(-1, -2))
@@ -129,6 +136,9 @@ class CaptureActivity : ComponentActivity() {
             addView(fire, FrameLayout.LayoutParams(-1, -1))
         })
         t.requestFocus()
+        onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() { if (openStamp != null) closeNote() else finish() }
+        })
         refreshNotes()
     }
 
@@ -175,27 +185,49 @@ class CaptureActivity : ComponentActivity() {
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f); setPadding(Notepad.dp(context, 10f).toInt(), 0, 0, 0)
             })
             list.addView(row)
-            if (!open) return@forEach
-            val body = NoteLog.body(n.text)
-            if (body.isNotEmpty() && (NoteLog.title(n.text) != null || body.contains('\n') || body.length > 40))
-                list.addView(RuledTextView(this).apply {
-                    text = if (NoteLog.title(n.text) != null) body else n.text
-                    setTextColor(Notepad.INK); typeface = felt; setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
-                    setTextIsSelectable(true)
-                })
-            val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.END }
-            actions.addView(BinView(this).apply {
-                contentDescription = "Delete this note"
-                setOnClickListener {
-                    confirm("Are you sure you want to delete \u201C${NoteLog.headline(n.text).take(40)}\u201D?") {
-                        val gone = try { CaptureStorage.notes(context).delete(n) } catch (ex: Exception) { Log.e(TAG, "delete failed", ex); false }
-                        if (!gone) Toast.makeText(context, "COULD NOT DELETE", Toast.LENGTH_LONG).show()
-                        openStamp = null; refreshNotes(); mirrorToInbox()
-                    }
-                }
-            })
-            list.addView(actions)
         }
+        showOpen(entries.firstOrNull { it.stamp == openStamp })
+    }
+
+    private fun closeNote() { openStamp = null; refreshNotes() }
+
+    /** The opened note, whole, at the top of the page; the writing comes back when it closes. */
+    private fun showOpen(n: NoteLog.Entry?) {
+        viewer.removeAllViews()
+        if (n == null) {
+            openStamp = null
+            viewer.visibility = View.GONE; writing.visibility = View.VISIBLE
+            return
+        }
+        val felt = Notepad.felt(this)
+        val title = NoteLog.title(n.text)
+        viewer.addView(TextView(this).apply {
+            text = NoteLog.shortDate(n.stamp); setTextColor(Notepad.INK_FAINT); typeface = felt
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f); gravity = Gravity.END
+        })
+        if (title != null) viewer.addView(TextView(this).apply {
+            text = title; setTextColor(Notepad.INK); setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+            typeface = android.graphics.Typeface.create(felt, android.graphics.Typeface.BOLD); setTextIsSelectable(true)
+            setPadding(0, Notepad.dp(this@CaptureActivity, 2f).toInt(), 0, Notepad.dp(this@CaptureActivity, 2f).toInt())
+        })
+        val body = NoteLog.body(n.text)
+        if (body.isNotEmpty()) viewer.addView(RuledTextView(this).apply {
+            text = body; setTextColor(Notepad.INK); typeface = felt; setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f)
+            setTextIsSelectable(true)
+        }, LinearLayout.LayoutParams(-1, -2))
+        viewer.addView(BinView(this).apply {
+            contentDescription = "Delete this note"
+            setOnClickListener {
+                confirm("Are you sure you want to delete \u201C${NoteLog.headline(n.text).take(40)}\u201D?") {
+                    val gone = try { CaptureStorage.notes(context).delete(n) } catch (ex: Exception) { Log.e(TAG, "delete failed", ex); false }
+                    if (!gone) Toast.makeText(context, "COULD NOT DELETE", Toast.LENGTH_LONG).show()
+                    openStamp = null; refreshNotes(); mirrorToInbox()
+                }
+            }
+        }, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.END })
+        writing.visibility = View.GONE; viewer.visibility = View.VISIBLE
+        currentFocus?.let { f -> (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).hideSoftInputFromWindow(f.windowToken, 0); f.clearFocus() }
+        scroll.post { scroll.scrollTo(0, 0) }
     }
 
     /** The notes file, copied into the inbox folder (if one is set) so it reaches the PC by itself. */
