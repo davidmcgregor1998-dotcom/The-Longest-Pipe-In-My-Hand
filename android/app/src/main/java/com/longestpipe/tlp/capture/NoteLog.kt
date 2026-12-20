@@ -70,4 +70,51 @@ class NoteLog(private val file: File, private val now: () -> Date = { Date() }) 
         // file order for equal stamps; reversing gives newest first.
         return out.sortedBy { it.stamp }.asReversed()
     }
+
+    /**
+     * Deletes one entry (the first whose stamp and text match). The rest of the file is rewritten
+     * through a temp file; the deleted entry is appended to notes-deleted.md beside it, so a slip of
+     * the bin can still be undone by hand. Returns true if an entry was removed.
+     */
+    fun delete(entry: Entry): Boolean {
+        if (!file.isFile) return false
+        val lines = file.readLines(Charsets.UTF_8)
+        val starts = lines.indices.filter { lines[it].startsWith("## ") }
+        for ((k, a) in starts.withIndex()) {
+            val b = starts.getOrNull(k + 1) ?: lines.size
+            val stamp = lines[a].removePrefix("## ").trim()
+            val text = lines.subList(a + 1, b).joinToString("\n").trim()
+            if (stamp != entry.stamp || text != entry.text) continue
+            val kept = lines.subList(0, a) + lines.subList(b, lines.size)
+            val bin = File(file.parentFile, file.nameWithoutExtension + "-deleted.md")
+            FileOutputStream(bin, true).bufferedWriter(Charsets.UTF_8).use { it.write("## $stamp\n\n$text\n\n") }
+            val tmp = File(file.parentFile, file.name + ".tmp")
+            tmp.writeText(if (kept.isEmpty()) "" else kept.joinToString("\n") + "\n", Charsets.UTF_8)
+            if (!tmp.renameTo(file)) { file.writeText(tmp.readText(Charsets.UTF_8), Charsets.UTF_8); tmp.delete() }
+            return true
+        }
+        return false
+    }
+
+    companion object {
+        /** A note's title is a first line written as "# title". */
+        fun title(text: String): String? = text.lineSequence().firstOrNull()?.takeIf { it.startsWith("# ") }?.removePrefix("# ")?.trim()
+
+        /** The text without its title line. */
+        fun body(text: String): String = if (title(text) != null) text.substringAfter('\n', "").trim() else text.trim()
+
+        /** What the list shows: the title, or else the first line with words in it. */
+        fun headline(text: String): String = title(text) ?: text.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() } ?: ""
+
+        /** Note text from the two fields: "# title" above the body when there is a title. */
+        fun compose(title: String, body: String): String {
+            val t = title.replace('\n', ' ').trim(); val b = body.trim()
+            return when { t.isEmpty() -> b; b.isEmpty() -> "# $t"; else -> "# $t\n\n$b" }
+        }
+
+        /** "2026-12-14 14:35" → "14 Dec 14:35" (no year). */
+        fun shortDate(stamp: String): String = try {
+            SimpleDateFormat("d MMM HH:mm", Locale.UK).format(SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.UK).parse(stamp)!!)
+        } catch (_: Exception) { stamp }
+    }
 }

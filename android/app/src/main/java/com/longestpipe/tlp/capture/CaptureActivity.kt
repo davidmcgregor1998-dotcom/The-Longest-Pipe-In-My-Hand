@@ -18,6 +18,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import com.longestpipe.tlp.capture.notepad.BinView
 import com.longestpipe.tlp.capture.notepad.FireView
 import com.longestpipe.tlp.capture.notepad.LeatherBar
 import com.longestpipe.tlp.capture.notepad.Notepad
@@ -42,6 +43,8 @@ class CaptureActivity : ComponentActivity() {
     private lateinit var list: LinearLayout
     private lateinit var fire: FireView
     private var editor: RuledEditText? = null
+    private var titleField: android.widget.EditText? = null
+    private var openStamp: String? = null // the earlier note shown in full
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -70,33 +73,47 @@ class CaptureActivity : ComponentActivity() {
             text = SimpleDateFormat("EEE d MMM  HH:mm", Locale.UK).format(Date())
             setTextColor(Notepad.INK_FAINT); typeface = felt; setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f); gravity = Gravity.END
         })
+        val feed = object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) { if (c > 0) fire.feed() }
+            override fun afterTextChanged(s: Editable?) {}
+        }
+        val t = android.widget.EditText(this).apply {
+            setTextColor(Notepad.INK); setHintTextColor(Notepad.INK_FAINT); hint = "title"
+            typeface = android.graphics.Typeface.create(felt, android.graphics.Typeface.BOLD)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f); background = null; isSingleLine = true
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_NEXT
+            setPadding(0, dp(2f), 0, dp(2f)); addTextChangedListener(feed)
+        }
+        titleField = t
+        page.addView(t, LinearLayout.LayoutParams(-1, -2))
         val e = RuledEditText(this).apply {
             setTextColor(Notepad.INK); setHintTextColor(Notepad.INK_FAINT)
             hint = "write…"
-            typeface = felt; setTextSize(TypedValue.COMPLEX_UNIT_SP, 23f)
-            minLines = 5
+            typeface = felt; setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f)
+            minLines = 4
             gravity = Gravity.TOP or Gravity.START
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             background = null
             highlightColor = Color.argb(90, 255, 140, 40)
             setPadding(0, dp(2f), 0, dp(6f))
-            addTextChangedListener(object : TextWatcher {
-                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) { if (c > 0) fire.feed() }
-                override fun afterTextChanged(s: Editable?) {}
-            })
+            addTextChangedListener(feed)
         }
         editor = e
         page.addView(e, LinearLayout.LayoutParams(-1, -2))
-        page.addView(TextView(this).apply {
-            text = "tear off & discard"; setTextColor(Color.parseColor("#B0573F")); typeface = felt
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f); minHeight = dp(44f); gravity = Gravity.CENTER_VERTICAL or Gravity.END
-            isClickable = true; setOnClickListener { e.setText("") }
-        }, LinearLayout.LayoutParams(-1, -2))
+        // a little bin, which asks first (the old "tear off & discard" was too easy to hit)
+        page.addView(BinView(this).apply {
+            contentDescription = "Delete what you've written"
+            setOnClickListener {
+                if (e.text.isNullOrBlank() && t.text.isNullOrBlank()) return@setOnClickListener
+                confirm("Are you sure you want to delete what you've written?") { e.setText(""); t.setText(""); t.requestFocus() }
+            }
+        }, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.END })
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         page.addView(list)
         // room at the bottom so the last note can be scrolled up out of the flames
-        page.addView(View(this), LinearLayout.LayoutParams(-1, (resources.displayMetrics.heightPixels * 0.3f).toInt()))
+        page.addView(View(this), LinearLayout.LayoutParams(-1, (resources.displayMetrics.heightPixels * 0.2f).toInt()))
 
         val scroll = ScrollView(this).apply { background = PaperDrawable(context); isFillViewport = true; addView(page) }
         val column = LinearLayout(this).apply {
@@ -105,13 +122,13 @@ class CaptureActivity : ComponentActivity() {
             addView(TornEdge(context), LinearLayout.LayoutParams(-1, dp(9f)))
             addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         }
-        fire = FireView(this)
+        fire = FireView(this).apply { fraction = 0.17f } // low: there isn't much screen
         setContentView(FrameLayout(this).apply {
             setBackgroundColor(Notepad.CHARCOAL)
             addView(column, FrameLayout.LayoutParams(-1, -1))
             addView(fire, FrameLayout.LayoutParams(-1, -1))
         })
-        e.requestFocus()
+        t.requestFocus()
         refreshNotes()
     }
 
@@ -120,14 +137,14 @@ class CaptureActivity : ComponentActivity() {
     private fun saveNote(clear: Boolean): Boolean {
         val e = editor ?: return false
         val saved = try {
-            CaptureStorage.notes(this).append(e.text.toString())
+            CaptureStorage.notes(this).append(NoteLog.compose(titleField?.text?.toString() ?: "", e.text.toString()))
         } catch (ex: Exception) {
             Log.e(TAG, "note save failed", ex)
             Toast.makeText(this, "COULD NOT SAVE", Toast.LENGTH_LONG).show()
             return false
         }
         if (saved) {
-            if (clear) e.setText("")
+            if (clear) { e.setText(""); titleField?.setText("") }
             Toast.makeText(this, "Saved", Toast.LENGTH_SHORT).show()
             refreshNotes()
         }
@@ -139,26 +156,63 @@ class CaptureActivity : ComponentActivity() {
         val felt = Notepad.felt(this)
         val entries = try { CaptureStorage.notes(this).entries() } catch (_: Exception) { emptyList() }
         list.addView(TextView(this).apply {
-            text = if (entries.isEmpty()) "no notes yet" else "earlier · ${entries.size}  ·  send to inbox ›"
+            text = if (entries.isEmpty()) "no notes yet" else "earlier · ${entries.size}  ·  send all to inbox ›"
             if (entries.isNotEmpty()) setOnClickListener {
                 val all = entries.asReversed().joinToString("\n\n") { "## ${it.stamp}\n\n${it.text}" } + "\n"
                 com.longestpipe.tlp.inbox.Inbox.openWithText(context, "notes " + java.text.SimpleDateFormat("yyyy-MM-dd HH.mm", java.util.Locale.UK).format(java.util.Date()) + ".txt", all)
             }
-            setTextColor(Notepad.INK_FAINT); typeface = felt; setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-            setPadding(0, Notepad.dp(context, 18f).toInt(), 0, 0)
+            setTextColor(Notepad.INK_FAINT); typeface = felt; setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setPadding(0, Notepad.dp(context, 14f).toInt(), 0, Notepad.dp(context, 4f).toInt())
         })
-        entries.take(50).forEach { n ->
-            list.addView(TextView(this).apply {
-                text = n.stamp + "  ›"; setTextColor(Notepad.INK_FAINT); typeface = felt; setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-                // tap the date: send just this note to the inbox (as plain text)
+        entries.take(200).forEach { n ->
+            val open = n.stamp == openStamp
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = Notepad.dp(context, 40f).toInt()
+                setOnClickListener { openStamp = if (open) null else n.stamp; refreshNotes() }
+            }
+            row.addView(TextView(this).apply {
+                text = NoteLog.headline(n.text); setTextColor(Notepad.INK); typeface = if (NoteLog.title(n.text) != null) android.graphics.Typeface.create(felt, android.graphics.Typeface.BOLD) else felt
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            row.addView(TextView(this).apply {
+                text = NoteLog.shortDate(n.stamp); setTextColor(Notepad.INK_FAINT); typeface = felt
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f); setPadding(Notepad.dp(context, 10f).toInt(), 0, 0, 0)
+            })
+            list.addView(row)
+            if (!open) return@forEach
+            val body = NoteLog.body(n.text)
+            if (body.isNotEmpty() && (NoteLog.title(n.text) != null || body.contains('\n') || body.length > 40))
+                list.addView(RuledTextView(this).apply {
+                    text = if (NoteLog.title(n.text) != null) body else n.text
+                    setTextColor(Notepad.INK); typeface = felt; setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+                    setTextIsSelectable(true)
+                })
+            val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            actions.addView(TextView(this).apply {
+                text = "send to inbox ›"; setTextColor(Notepad.INK_FAINT); typeface = felt; setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
                 setOnClickListener { com.longestpipe.tlp.inbox.Inbox.openWithText(context, "note " + n.stamp.replace(':', '.') + ".txt", n.text + "\n") }
-                gravity = Gravity.END; setPadding(0, Notepad.dp(context, 12f).toInt(), 0, 0)
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            actions.addView(BinView(this).apply {
+                contentDescription = "Delete this note"
+                setOnClickListener {
+                    confirm("Are you sure you want to delete \u201C${NoteLog.headline(n.text).take(40)}\u201D?") {
+                        val gone = try { CaptureStorage.notes(context).delete(n) } catch (ex: Exception) { Log.e(TAG, "delete failed", ex); false }
+                        if (!gone) Toast.makeText(context, "COULD NOT DELETE", Toast.LENGTH_LONG).show()
+                        openStamp = null; refreshNotes()
+                    }
+                }
             })
-            list.addView(RuledTextView(this).apply {
-                text = n.text; setTextColor(Notepad.INK); typeface = felt; setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
-                setTextIsSelectable(true)
-            })
+            list.addView(actions)
         }
+    }
+
+    private fun confirm(question: String, onYes: () -> Unit) {
+        android.app.AlertDialog.Builder(this)
+            .setMessage(question)
+            .setPositiveButton("Delete") { _, _ -> onYes() }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     override fun onPause() {

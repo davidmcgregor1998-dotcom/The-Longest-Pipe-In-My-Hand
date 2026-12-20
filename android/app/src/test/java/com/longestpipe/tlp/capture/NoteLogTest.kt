@@ -59,4 +59,26 @@ class NoteLogTest {
         assertEquals(listOf("today", "[from page] older"), NoteLog(f).entries().map { it.text })
         assertTrue(f.readText().startsWith("## 2026-12-14 14:00")) // file stays append-only
     }
+
+    @Test fun deletingRemovesOnlyThatNoteAndKeepsItInTheDeletedFile() {
+        val f = tmp.root.resolve("Notes/notes.md")
+        NoteLog(f, at(9, 5)).append("keep me")
+        NoteLog(f, at(10, 0)).append(NoteLog.compose("Shopping", "eggs\nmilk"))
+        NoteLog(f, at(11, 0)).append("also keep")
+        val log = NoteLog(f)
+        val victim = log.entries().first { NoteLog.title(it.text) == "Shopping" }
+        assertTrue(log.delete(victim))
+        assertEquals(listOf("also keep", "keep me"), log.entries().map { it.text })
+        assertTrue(tmp.root.resolve("Notes/notes-deleted.md").readText().contains("# Shopping\n\neggs\nmilk"))
+        assertFalse(log.delete(victim))
+    }
+
+    @Test fun titlesHeadlinesAndDatesWithoutTheYear() {
+        assertEquals("# Gig list\n\nbring cables", NoteLog.compose(" Gig list ", "bring cables\n"))
+        assertEquals("just a body", NoteLog.compose("", "just a body"))
+        assertEquals("Gig list", NoteLog.headline("# Gig list\n\nbring cables"))
+        assertEquals("bring cables", NoteLog.body("# Gig list\n\nbring cables"))
+        assertEquals("first line", NoteLog.headline("\nfirst line\nsecond"))
+        assertEquals("14 Dec 09:05", NoteLog.shortDate("2026-12-14 09:05"))
+    }
 }
