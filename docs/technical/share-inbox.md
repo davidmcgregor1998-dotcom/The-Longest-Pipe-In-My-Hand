@@ -84,3 +84,8 @@ nothing from the home page's web content (no bridge change). Other apps can hand
 - [ ] Nothing outside `Documents/TLP Share` appears in Drive.
 
 Unit tests: `InboxRulesTest` (names, collisions, history, duplicates, sizes).
+
+## Notes go by themselves (20 Dec)
+The notes screen has no inbox buttons any more. Whenever a note is saved or deleted, `Inbox.mirror`
+rewrites one `notes.md` in the inbox folder from `Notes/notes.md`, so the synced copy always matches the
+phone (titles and deletions included). No folder set → nothing happens.

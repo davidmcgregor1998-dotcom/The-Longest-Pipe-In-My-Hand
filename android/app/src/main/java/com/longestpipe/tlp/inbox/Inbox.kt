@@ -186,6 +186,30 @@ object Inbox {
 
     // ---- opening the inbox from elsewhere in TLP ---------------------------------------
 
+    /**
+     * Keeps one file in the inbox folder the same as [source] (20 Dec: notes go to the PC by themselves).
+     * Overwrites the file of that name if it is there, creates it if not; does nothing without a folder.
+     */
+    @Synchronized fun mirror(c: Context, source: File, name: String): Boolean {
+        val tree = folder(c) ?: return false
+        if (!usable(c)) return false
+        return try {
+            val parentId = DocumentsContract.getTreeDocumentId(tree)
+            val kids = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentId)
+            var doc: Uri? = null
+            c.contentResolver.query(kids, arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use {
+                while (it.moveToNext()) if (it.getString(1) == name) { doc = DocumentsContract.buildDocumentUriUsingTree(tree, it.getString(0)); break }
+            }
+            val d = doc ?: DocumentsContract.createDocument(c.contentResolver, root(tree), "application/octet-stream", name) ?: return false
+            (c.contentResolver.openOutputStream(d, "wt") ?: return false).use { out ->
+                if (source.isFile) source.inputStream().use { it.copyTo(out) }
+            }
+            true
+        } catch (e: Exception) {
+            android.util.Log.w("TLP/Inbox", "mirror failed", e); false
+        }
+    }
+
     fun openWithFiles(c: Context, files: List<File>, from: String) =
         c.startActivity(Intent(c, InboxActivity::class.java)
             .putExtra(InboxActivity.EXTRA_FILES, files.map { it.absolutePath }.toTypedArray())

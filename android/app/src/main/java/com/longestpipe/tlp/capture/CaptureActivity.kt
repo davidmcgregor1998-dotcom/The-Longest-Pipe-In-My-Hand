@@ -146,7 +146,7 @@ class CaptureActivity : ComponentActivity() {
         if (saved) {
             if (clear) { e.setText(""); titleField?.setText("") }
             Toast.makeText(this, "Saved", Toast.LENGTH_SHORT).show()
-            refreshNotes()
+            refreshNotes(); mirrorToInbox()
         }
         return saved
     }
@@ -155,15 +155,10 @@ class CaptureActivity : ComponentActivity() {
         list.removeAllViews()
         val felt = Notepad.felt(this)
         val entries = try { CaptureStorage.notes(this).entries() } catch (_: Exception) { emptyList() }
-        list.addView(TextView(this).apply {
-            text = if (entries.isEmpty()) "no notes yet" else "earlier · ${entries.size}  ·  send all to inbox ›"
-            if (entries.isNotEmpty()) setOnClickListener {
-                val all = entries.asReversed().joinToString("\n\n") { "## ${it.stamp}\n\n${it.text}" } + "\n"
-                com.longestpipe.tlp.inbox.Inbox.openWithText(context, "notes " + java.text.SimpleDateFormat("yyyy-MM-dd HH.mm", java.util.Locale.UK).format(java.util.Date()) + ".txt", all)
-            }
-            setTextColor(Notepad.INK_FAINT); typeface = felt; setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-            setPadding(0, Notepad.dp(context, 14f).toInt(), 0, Notepad.dp(context, 4f).toInt())
+        if (entries.isEmpty()) list.addView(TextView(this).apply {
+            text = "no notes yet"; setTextColor(Notepad.INK_FAINT); typeface = felt; setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
         })
+        list.setPadding(0, Notepad.dp(this, 10f).toInt(), 0, 0)
         entries.take(200).forEach { n ->
             val open = n.stamp == openStamp
             val row = LinearLayout(this).apply {
@@ -188,23 +183,25 @@ class CaptureActivity : ComponentActivity() {
                     setTextColor(Notepad.INK); typeface = felt; setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
                     setTextIsSelectable(true)
                 })
-            val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            actions.addView(TextView(this).apply {
-                text = "send to inbox ›"; setTextColor(Notepad.INK_FAINT); typeface = felt; setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-                setOnClickListener { com.longestpipe.tlp.inbox.Inbox.openWithText(context, "note " + n.stamp.replace(':', '.') + ".txt", n.text + "\n") }
-            }, LinearLayout.LayoutParams(0, -2, 1f))
+            val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.END }
             actions.addView(BinView(this).apply {
                 contentDescription = "Delete this note"
                 setOnClickListener {
                     confirm("Are you sure you want to delete \u201C${NoteLog.headline(n.text).take(40)}\u201D?") {
                         val gone = try { CaptureStorage.notes(context).delete(n) } catch (ex: Exception) { Log.e(TAG, "delete failed", ex); false }
                         if (!gone) Toast.makeText(context, "COULD NOT DELETE", Toast.LENGTH_LONG).show()
-                        openStamp = null; refreshNotes()
+                        openStamp = null; refreshNotes(); mirrorToInbox()
                     }
                 }
             })
             list.addView(actions)
         }
+    }
+
+    /** The notes file, copied into the inbox folder (if one is set) so it reaches the PC by itself. */
+    private fun mirrorToInbox() {
+        val app = applicationContext
+        Thread { com.longestpipe.tlp.inbox.Inbox.mirror(app, CaptureStorage.notesFile(app), "notes.md") }.start()
     }
 
     private fun confirm(question: String, onYes: () -> Unit) {
