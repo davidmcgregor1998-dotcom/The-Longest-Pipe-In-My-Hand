@@ -126,6 +126,7 @@ class RecordingsActivity : ComponentActivity() {
     // Recording
     private var recorder: MediaRecorder? = null
     private var recFile: File? = null
+    private var recWhere: android.location.Location? = null
     private var recStartedAt = 0L
     private var liveWave: WaveformView? = null
     private var recTime: TextView? = null
@@ -145,6 +146,7 @@ class RecordingsActivity : ComponentActivity() {
         setContentView(ScrollView(this).apply { setBackgroundColor(Ui.BLACK); addView(col) })
 
         purgeDeleted()
+        if (Whereabouts.allowed(this)) Whereabouts.now(this) { recWhere = it ?: recWhere } // warm up a fix for naming
         renderRecPanel()
         reload()
         if (savedInstanceState == null && intent.getBooleanExtra(EXTRA_AUTO_RECORD, false)) {
@@ -566,6 +568,11 @@ class RecordingsActivity : ComponentActivity() {
             else Toast.makeText(this, "ANDROID NEEDS THE AUDIO PERMISSION TO RECORD THE PHONE", Toast.LENGTH_LONG).show()
             return
         }
+        if (requestCode == REQ_PLACE) {
+            val f = awaitingPlace; awaitingPlace = null
+            if (f != null && Whereabouts.allowed(this)) Whereabouts.now(this) { l -> recWhere = l; nameByPlace(f) }
+            return
+        }
         if (requestCode != REQ_MIC || !pendingRecord) return
         pendingRecord = false
         if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
@@ -596,6 +603,8 @@ class RecordingsActivity : ComponentActivity() {
             r.setAudioEncodingBitRate(128_000)
             r.setAudioChannels(1)
             r.setOutputFile(file.absolutePath)
+            // where it was made, in the file's own location tag (a few bytes; Photos-style apps read it)
+            (Whereabouts.recent(this) ?: recWhere)?.let { r.setLocation(it.latitude.toFloat(), it.longitude.toFloat()); recWhere = it }
             r.prepare()
             r.start()
         } catch (e: Exception) {
@@ -605,6 +614,7 @@ class RecordingsActivity : ComponentActivity() {
             return
         }
         recorder = r; recFile = file; recStartedAt = SystemClock.elapsedRealtime()
+        if (Whereabouts.allowed(this)) Whereabouts.now(this) { if (it != null) recWhere = it }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         expanded = null
         renderRecPanel(); renderList()
@@ -634,13 +644,51 @@ class RecordingsActivity : ComponentActivity() {
         if (saved && f != null) {
             Toast.makeText(this, "SAVED", Toast.LENGTH_SHORT).show()
             reload(expand = f) // new recording opens ready to play, rename or trim
+            nameByPlace(f)
         } else {
             Toast.makeText(this, "TOO SHORT · NOT SAVED", Toast.LENGTH_SHORT).show()
             reload()
         }
     }
 
+    // --- Named by where it was made (21 Dec) -----------------------------------------
+
+    private var awaitingPlace: File? = null
+
+    /** Renames a fresh, untitled recording after the street it was made on; leaves it alone otherwise. */
+    private fun nameByPlace(f: File) {
+        if (!Whereabouts.allowed(this)) {
+            val prefs = getSharedPreferences("tlp.voice", MODE_PRIVATE)
+            if (!prefs.getBoolean("askedPlace", false) && !isFinishing &&
+                lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+                prefs.edit().putBoolean("askedPlace", true).apply()
+                awaitingPlace = f
+                requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), REQ_PLACE)
+            }
+            return
+        }
+        val app = applicationContext
+        val use = { l: android.location.Location? ->
+            if (l != null) Whereabouts.place(app, l) { name -> name?.let { renameAfter(f, it) } }
+        }
+        (recWhere ?: Whereabouts.recent(app))?.let(use) ?: Whereabouts.now(app, use)
+    }
+
+    private fun renameAfter(f: File, place: String) {
+        if (!f.isFile || !RecordingNames.isUntitled(f.nameWithoutExtension)) return // gone, or renamed by hand meanwhile
+        val stem = RecordingNames.sanitize(place) ?: return
+        val taken = (f.parentFile?.list()?.map { it.substringBeforeLast('.') } ?: emptyList()).toSet()
+        val target = File(f.parentFile, RecordingNames.unique(stem, taken) + ".m4a")
+        if (playerFile?.name == f.name) releasePlayer()
+        val when_ = f.lastModified()
+        if (!f.renameTo(target)) return
+        target.setLastModified(when_)
+        durations.remove(f.name)?.let { durations[target.name] = it }
+        if (!isDestroyed) reload(expand = if (expanded?.name == f.name) target else expanded)
+    }
+
     companion object {
+        private const val REQ_PLACE = 13
         private const val TAG = "TLP/VoiceMemos"
         private const val REQ_MIC = 11
         private const val REQ_NOTE = 12

@@ -6,6 +6,9 @@
          Package visibility is limited to launchable activities, which is what a
          home app needs to list and start installed apps. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- voice memos named after the street they were made on; asked once, optional -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- The morning: hide notifications with Do Not Disturb (David grants access), and re-arm after a restart. -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />

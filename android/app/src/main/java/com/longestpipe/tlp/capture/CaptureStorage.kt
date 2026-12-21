@@ -30,5 +30,5 @@ object CaptureStorage {
 
     fun recordings(context: Context): List<File> =
         recordingsDir(context).listFiles { f -> f.isFile && f.name.endsWith(".m4a") && f.length() > 0 }
-            ?.sortedByDescending { it.name }.orEmpty()
+            ?.sortedWith(compareByDescending<File> { it.lastModified() }.thenByDescending { it.name }).orEmpty() // newest first
 }
