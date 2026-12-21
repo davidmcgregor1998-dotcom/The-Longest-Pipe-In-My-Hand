@@ -64,8 +64,29 @@ object Whereabouts {
         } catch (_: Exception) { once(recent(c)) }
     }
 
-    /** The street (or else the area) for [l]; [done] runs on the main thread, null if offline or unknown. */
+    /**
+     * The place for [l]: a named park, building or venue from OpenStreetMap if you're in one, else the
+     * street; Android's own lookup if OpenStreetMap can't be reached. [done] runs on the main thread.
+     */
     fun place(c: Context, l: Location, done: (String?) -> Unit) {
+        bg.execute {
+            val osm = runCatching { PlaceName.fromNominatim(nominatim(l.latitude, l.longitude)) }.getOrNull()
+            if (osm != null) main.post { done(osm) } else main.post { android(c, l, done) }
+        }
+    }
+
+    /** One reverse lookup, as OpenStreetMap's usage policy asks: identified, one per recording. */
+    private fun nominatim(lat: Double, lon: Double): String {
+        val url = java.net.URL(String.format(Locale.ROOT,
+            "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=%.6f&lon=%.6f&zoom=18&addressdetails=1", lat, lon))
+        val h = url.openConnection() as java.net.HttpURLConnection
+        h.connectTimeout = 8000; h.readTimeout = 8000
+        h.setRequestProperty("User-Agent", "TheLongestPipe/1.0 (personal Android home screen; voice memo names)")
+        h.setRequestProperty("Accept-Language", "en-GB,en")
+        return try { h.inputStream.bufferedReader().use { it.readText() } } finally { h.disconnect() }
+    }
+
+    private fun android(c: Context, l: Location, done: (String?) -> Unit) {
         if (!Geocoder.isPresent()) { done(null); return }
         val g = Geocoder(c, Locale.UK)
         val reply = { a: Address? -> main.post { done(a?.let(::name)) } }

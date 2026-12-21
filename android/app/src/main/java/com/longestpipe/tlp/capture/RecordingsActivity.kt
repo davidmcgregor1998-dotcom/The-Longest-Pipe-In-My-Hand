@@ -676,7 +676,7 @@ class RecordingsActivity : ComponentActivity() {
 
     private fun renameAfter(f: File, place: String) {
         if (!f.isFile || !RecordingNames.isUntitled(f.nameWithoutExtension)) return // gone, or renamed by hand meanwhile
-        val stem = RecordingNames.sanitize(place) ?: return
+        val stem = RecordingNames.sanitize(place.replace("'", "").replace("\u2019", "").replace("&", "and")) ?: return // St Mary's → St Marys
         val taken = (f.parentFile?.list()?.map { it.substringBeforeLast('.') } ?: emptyList()).toSet()
         val target = File(f.parentFile, RecordingNames.unique(stem, taken) + ".m4a")
         if (playerFile?.name == f.name) releasePlayer()
