@@ -36,10 +36,14 @@ object LockScreen {
             try {
                 val t = Inspiration.today(app) ?: return@execute
                 val key = t.item.uri.toString()
-                if (prefs(app).getString("last", null) == key) return@execute
+                if (prefs(app).getString("last", null) == "$key#r") return@execute
                 val dm = app.resources.displayMetrics
                 val w = minOf(dm.widthPixels, dm.heightPixels); val h = maxOf(dm.widthPixels, dm.heightPixels)
-                val pic = Inspiration.fullImage(app, t, maxOf(w, h)) ?: return@execute
+                val raw = Inspiration.fullImage(app, t, maxOf(w, h)) ?: return@execute
+                // landscape pictures lie on their side, to be read with the phone turned to the left
+                val pic = if (raw.width > raw.height)
+                    Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, android.graphics.Matrix().apply { postRotate(-90f) }, true)
+                else raw
                 val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
                 Canvas(out).apply {
                     drawColor(Color.BLACK)
@@ -48,7 +52,7 @@ object LockScreen {
                     drawBitmap(pic, null, RectF((w - dw) / 2f, (h - dh) / 2f, (w + dw) / 2f, (h + dh) / 2f), Paint(Paint.FILTER_BITMAP_FLAG))
                 }
                 WallpaperManager.getInstance(app).setBitmap(out, null, true, WallpaperManager.FLAG_LOCK)
-                prefs(app).edit().putString("last", key).apply()
+                prefs(app).edit().putString("last", "$key#r").apply()
             } catch (e: Exception) {
                 Log.w(TAG, "lock screen picture", e)
             }
