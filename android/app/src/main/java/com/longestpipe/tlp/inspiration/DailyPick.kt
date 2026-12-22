@@ -11,30 +11,23 @@ object DailyPick {
     }
 
     /**
-     * Rotation: one item a minute, stepping through a per-install order so every item comes round once
-     * per cycle. [minute] is minutes since the epoch; skips move the rotation on.
+     * Rotation: one item a minute, in a random order that shows everything once, then a fresh random
+     * order for the next time round (22 Dec: "randomised"). [minute] is minutes since the epoch; skips
+     * move it on. The same position always gives the same item, so back and forward work.
      */
     fun rotation(names: List<String>, salt: String, minute: Long, skips: Int = 0): Int {
         require(names.isNotEmpty())
-        val ranked = order(names, salt)
-        return ranked[Math.floorMod(minute + skips, names.size.toLong()).toInt()]
+        val p = minute + skips
+        val n = names.size.toLong()
+        return shuffle(names.size, salt, Math.floorDiv(p, n))[Math.floorMod(p, n).toInt()]
     }
 
-    /**
-     * The cycle order (19 Dec: "similar pictures every time"). Each folder's items are shuffled, then
-     * spread evenly through the whole cycle, so neighbouring minutes come from different folders and a
-     * big folder of near-identical shots can't clump. Item k of a folder of n sits at (k + jitter) / n.
-     */
-    fun order(names: List<String>, salt: String): List<Int> {
-        val key = DoubleArray(names.size)
-        names.indices.groupBy { names[it].substringBeforeLast('/', "") }.values.forEach { group ->
-            val n = group.size.toDouble()
-            group.sortedWith(compareBy({ rank(salt + names[it]) }, { names[it] })).forEachIndexed { k, i ->
-                val jitter = (rank("$salt~${names[i]}") ushr 11).toDouble() / (1L shl 53).toDouble()
-                key[i] = (k + jitter) / n
-            }
-        }
-        return names.indices.sortedWith(compareBy({ key[it] }, { names[it] }))
+    /** A random order of 0 until [n] for one time round the collection ([cycle]). */
+    fun shuffle(n: Int, salt: String, cycle: Long): IntArray {
+        val a = IntArray(n) { it }
+        val r = java.util.Random(rank("$salt#$cycle"))
+        for (i in n - 1 downTo 1) { val j = r.nextInt(i + 1); val t = a[i]; a[i] = a[j]; a[j] = t }
+        return a
     }
 
     private fun rank(s: String): Long {

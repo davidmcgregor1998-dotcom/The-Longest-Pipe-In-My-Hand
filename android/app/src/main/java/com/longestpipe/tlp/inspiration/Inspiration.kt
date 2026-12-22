@@ -70,15 +70,19 @@ object Inspiration {
     private fun dayString(): String = SimpleDateFormat("yyyy-MM-dd", Locale.UK).format(Date())
 
     // The folder listing is cached for a few minutes: walking the folder every minute is wasteful.
-    // The order is cached with it, so a big archive isn't re-shuffled every minute.
-    private class Listing(val at: Long, val items: List<Item>, val salt: String, val order: List<Int>)
+    // The current time round's random order is cached with it, so a big archive isn't re-shuffled every minute.
+    private class Listing(val at: Long, val items: List<Item>, val salt: String) {
+        @Volatile var round: Pair<Long, IntArray>? = null
+        fun order(cycle: Long): IntArray = round?.takeIf { it.first == cycle }?.second
+            ?: DailyPick.shuffle(items.size, salt, cycle).also { round = cycle to it }
+    }
     @Volatile private var cached: Listing? = null
     private fun listCached(c: Context): Listing {
         val now = System.currentTimeMillis()
         val salt = salt(c)
         cached?.let { if (now - it.at < 10 * 60_000L && it.salt == salt) return it }
         val items = list(c)
-        return Listing(now, items, salt, DailyPick.order(items.map { it.name }, salt)).also { cached = it }
+        return Listing(now, items, salt).also { cached = it }
     }
     fun forgetListing() { cached = null }
 
@@ -154,7 +158,9 @@ object Inspiration {
         val listing = listCached(c)
         val items = listing.items
         if (items.isEmpty()) return null
-        val i = listing.order[Math.floorMod(minute + offset, items.size.toLong()).toInt()]
+        val p = minute + offset
+        val n = items.size.toLong()
+        val i = listing.order(Math.floorDiv(p, n))[Math.floorMod(p, n).toInt()]
         return Today(items[i], i, items.size, "m$minute", minute + offset)
     }
 

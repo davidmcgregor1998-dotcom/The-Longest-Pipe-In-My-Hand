@@ -38,7 +38,6 @@ class DailyPickTest {
         val names = (1..37).map { "pic-$it.jpg" }
         val seen = (0L until 37L).map { DailyPick.rotation(names, "salt", 1_000_000L + it) }
         assertEquals(37, seen.toSet().size)
-        assertEquals(seen[0], DailyPick.rotation(names, "salt", 1_000_037L)) // next cycle starts again
     }
 
     @Test fun rotationIsPersonalAndSkipsMoveOn() {
@@ -58,15 +57,11 @@ class DailyPickTest {
         assertEquals(0, DailyPick.browseOffset(2, 3, -1, 1))
     }
 
-    @Test fun aBigFolderIsSpreadThroughTheCycleNotClumped() {
-        val names = (1..60).map { "screenshots/shot$it.png" } + (1..10).map { "paintings/p$it.jpg" } +
-            (1..10).map { "film/f$it.jpg" }
-        val seq = DailyPick.order(names, "x").map { names[it].substringBefore('/') }
-        assertEquals(names.indices.toSet(), DailyPick.order(names, "x").toSet()) // each item once
-        // every quarter of the cycle holds some of each small folder
-        for (q in 0 until 4) {
-            val part = seq.subList(q * 20, q * 20 + 20)
-            assertTrue("quarter $q: $part", part.count { it == "paintings" } in 1..5 && part.count { it == "film" } in 1..5)
-        }
+    @Test fun eachTimeRoundIsAFreshRandomOrder() {
+        val names = (1..40).map { "pic-$it.jpg" }
+        val first = (0L until 40L).map { DailyPick.rotation(names, "s", it) }
+        val second = (40L until 80L).map { DailyPick.rotation(names, "s", it) }
+        assertEquals(40, second.toSet().size)
+        assertTrue(first != second)
     }
 }
