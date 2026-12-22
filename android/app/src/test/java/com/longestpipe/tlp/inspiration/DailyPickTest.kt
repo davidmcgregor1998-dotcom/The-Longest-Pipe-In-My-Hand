@@ -36,7 +36,7 @@ class DailyPickTest {
 
     @Test fun rotationShowsEveryItemOncePerCycle() {
         val names = (1..37).map { "pic-$it.jpg" }
-        val seen = (0L until 37L).map { DailyPick.rotation(names, "salt", 1_000_000L + it) }
+        val seen = (0L until 37L).map { DailyPick.rotation(names, "salt", 37_000L * 27 + it) }
         assertEquals(37, seen.toSet().size)
     }
 
@@ -50,11 +50,12 @@ class DailyPickTest {
 
     @Test fun browseUsesDisplayedItemEvenAcrossMinuteBoundaries() {
         val names = listOf("a", "b", "c")
-        val before = DailyPick.browseOffset(0L, 4L, -1, names.size)
-        assertEquals(DailyPick.rotation(names, "s", 2), DailyPick.rotation(names, "s", 4, before))
-        val after = DailyPick.browseOffset(4L + before, 6L, 1, names.size)
-        assertEquals(DailyPick.rotation(names, "s", 0), DailyPick.rotation(names, "s", 6, after))
-        assertEquals(0, DailyPick.browseOffset(2, 3, -1, 1))
+        // showing position 2 (shown at minute 2), the minute is now 4: back goes to position 1, whatever the round
+        val back = DailyPick.browseOffset(2L, 4L, -1, names.size)
+        assertEquals(DailyPick.rotation(names, "s", 1), DailyPick.rotation(names, "s", 4, back))
+        // and forward from there, a few minutes later, to position 2 again
+        val fwd = DailyPick.browseOffset(1L, 7L, 1, names.size)
+        assertEquals(DailyPick.rotation(names, "s", 2), DailyPick.rotation(names, "s", 7, fwd))
     }
 
     @Test fun eachTimeRoundIsAFreshRandomOrder() {

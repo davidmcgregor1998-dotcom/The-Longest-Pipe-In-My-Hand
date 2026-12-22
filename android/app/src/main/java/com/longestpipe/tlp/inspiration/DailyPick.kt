@@ -7,7 +7,8 @@ object DailyPick {
     fun browseOffset(position: Long, minute: Long, direction: Int, count: Int): Int {
         require(direction == -1 || direction == 1)
         require(count > 0)
-        return Math.floorMod(position + direction - minute, count.toLong()).toInt()
+        // exact, not wrapped: with a fresh shuffle each time round, wrapping could land in another round
+        return (position + direction - minute).coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt()
     }
 
     /**
