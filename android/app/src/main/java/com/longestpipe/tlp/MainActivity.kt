@@ -17,6 +17,9 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import androidx.activity.result.contract.ActivityResultContracts
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import androidx.activity.ComponentActivity
@@ -55,6 +58,36 @@ class MainActivity : ComponentActivity() {
     private var diag: android.widget.TextView? = null // optional tilt readout (Apps → TILT DIAGNOSTIC)
     private var loadedMode: InterfaceMode? = null
     private var pageReady = false
+
+    // One-shot access to recordings deliberately selected by the user.
+    // No folder grant, microphone permission or general WebView file access.
+    private var audioSelection: ValueCallback<Array<Uri>>? = null
+    private fun answerAudioPicker(files: Array<Uri>? = null) {
+        val callback = audioSelection
+        audioSelection = null
+        callback?.onReceiveValue(files)
+    }
+    private val audioPicker = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { files ->
+        val selected = files.filter { it.scheme == "content" }.toTypedArray()
+        answerAudioPicker(selected.takeIf { it.isNotEmpty() })
+    }
+    private inner class AudioChooser : WebChromeClient() {
+        override fun onShowFileChooser(
+            view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams
+        ): Boolean {
+            val url = view.url?.let(Uri::parse) ?: return false
+            if (view !== webView || !pageReady || !isOwnOrigin(url) ||
+                params.mode != FileChooserParams.MODE_OPEN_MULTIPLE ||
+                params.acceptTypes.toList() != listOf("audio/*") || audioSelection != null) return false
+            audioSelection = callback
+            try {
+                audioPicker.launch(arrayOf("audio/*"))
+            } catch (_: android.content.ActivityNotFoundException) {
+                answerAudioPicker()
+            }
+            return true
+        }
+    }
     private var resumed = false
     private var pendingUnlock = false
     private val router by lazy { ActionRouter(this) }
@@ -124,6 +157,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        answerAudioPicker()
         io.shutdownNow()
         tiltSource.stop()
         gyreFeed.stop()
@@ -267,6 +301,7 @@ class MainActivity : ComponentActivity() {
             javaScriptCanOpenWindowsAutomatically = false
         }
         wv.webViewClient = InstrumentClient()
+        wv.webChromeClient = AudioChooser()
         wv.addJavascriptInterface(NativeBridge(::onBridgeMessage), "TLPNative")
         val mode = InterfaceMode.get(this)
         val docStart = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
@@ -490,6 +525,7 @@ class MainActivity : ComponentActivity() {
     // --- Fallback -------------------------------------------------------------
 
     private fun releaseWebView() {
+        answerAudioPicker()
         diag = null
         tiltSource.stop()
         pageReady = false

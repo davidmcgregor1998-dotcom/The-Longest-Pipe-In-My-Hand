@@ -9,6 +9,7 @@ function init(dispatch,openRoom,stop){
  for(const im of imgs)im.addEventListener('load',ready,{once:true});
  for(const b of group.querySelectorAll('[data-music-target]'))b.addEventListener('click',()=>{
   const target=b.dataset.musicTarget;
+  if(target==='airs'){stop();openRoom('Lost Airs');return}
   if(target!=='listen'&&target!=='make')return;
   stop();openRoom(target==='listen'?'Listening':'Making');
  });
