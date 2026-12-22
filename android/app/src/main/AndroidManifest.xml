@@ -11,6 +11,8 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <!-- only for the voice memo place lookup (OpenStreetMap); the pages stay local -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- lock screen wallpaper from the Greatest Pictures Ever (switch in Settings) -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- The morning: hide notifications with Do Not Disturb (David grants access), and re-arm after a restart. -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />

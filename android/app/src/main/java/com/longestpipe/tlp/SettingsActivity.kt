@@ -146,6 +146,10 @@ class SettingsActivity : ComponentActivity() {
                             }.setNegativeButton("Cancel", null).show()
                     })
                 }
+                val lockOn = com.longestpipe.tlp.inspiration.LockScreen.enabled(ctx)
+                add(Row.Action("LOCK SCREEN SHOWS GREATEST PICTURES EVER · ${if (lockOn) "ON" else "OFF"}", highlight = lockOn) {
+                    com.longestpipe.tlp.inspiration.LockScreen.setEnabled(ctx, !lockOn); refresh()
+                })
                 add(Row.Action("SEND TO INBOX (FOR YOUR ASSISTANT) · " + (com.longestpipe.tlp.inbox.Inbox.folderName(ctx)?.uppercase() ?: "NO FOLDER YET")) {
                     startActivity(android.content.Intent(ctx, com.longestpipe.tlp.inbox.InboxActivity::class.java))
                 })

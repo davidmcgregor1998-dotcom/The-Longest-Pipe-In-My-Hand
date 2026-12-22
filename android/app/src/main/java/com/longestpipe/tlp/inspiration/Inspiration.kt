@@ -232,6 +232,13 @@ object Inspiration {
      * name (served to the page as /local/<name>), or null if there's no archive.
      * Blocking; call off the main thread. File paths never reach the page.
      */
+    /** The item as a picture at up to [maxSide] (the lock screen uses it). Blocking. */
+    fun fullImage(c: Context, t: Today, maxSide: Int): Bitmap? = when (t.item.kind) {
+        Kind.IMAGE -> decodeImage(c, t.item.uri, maxSide)?.let { fit(it, maxSide) }
+        Kind.PDF -> renderPdfPage(c, t.item.uri, 0, maxSide)
+        Kind.TEXT -> textCard(readText(c, t.item.uri, 4000), t.item.name.substringAfterLast('/').substringBeforeLast('.'))
+    }
+
     fun preview(c: Context): String? {
         val t = today(c) ?: return null
         val name = "wallet-${t.date}-${skips(c, dayString())}-${t.index}.webp"
