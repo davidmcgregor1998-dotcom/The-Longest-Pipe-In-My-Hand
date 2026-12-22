@@ -106,9 +106,7 @@ class MainActivity : ComponentActivity() {
         } else {
             registerReceiver(unlockReceiver, filter)
         }
-        // the screen going off puts the next wallet picture on the phone's lock screen (system-only broadcast)
-        if (Build.VERSION.SDK_INT >= 33) registerReceiver(screenOffReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF), RECEIVER_EXPORTED)
-        else registerReceiver(screenOffReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF))
+        com.longestpipe.tlp.inspiration.LockScreen.start(this) // once per process
         if (CrashGuard.onStart(this)) {
             // The home kept crashing on start: stay native until asked to try again.
             showFallback("SAFE MODE · THE HOME SCREEN STOPPED SEVERAL TIMES IN A ROW")
@@ -126,14 +124,7 @@ class MainActivity : ComponentActivity() {
         if (intent.hasCategory(Intent.CATEGORY_HOME) || intent.getBooleanExtra(EXTRA_JUNCTION, false)) goToJunction()
     }
 
-    private val screenOffReceiver = object : android.content.BroadcastReceiver() {
-        override fun onReceive(context: android.content.Context, intent: Intent) {
-            com.longestpipe.tlp.inspiration.LockScreen.refresh(context)
-        }
-    }
-
     override fun onDestroy() {
-        try { unregisterReceiver(screenOffReceiver) } catch (_: Exception) { }
         io.shutdownNow()
         tiltSource.stop()
         gyreFeed.stop()

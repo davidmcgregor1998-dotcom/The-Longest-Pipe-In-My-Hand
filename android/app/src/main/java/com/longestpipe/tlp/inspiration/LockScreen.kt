@@ -11,14 +11,33 @@ import android.util.Log
 import java.util.concurrent.Executors
 
 /**
- * The phone's lock screen moves through the Greatest Pictures Ever (22 Dec): each time the screen goes
- * off, the next picture (22 Dec: a new one every lock) becomes the lock screen wallpaper, fitted whole on black (not cropped).
+ * The phone's lock screen moves through the Greatest Pictures Ever (22 Dec): a new picture every lock,
+ * fitted whole on black (not cropped). It is put in place just after you unlock, so it is already
+ * there the next time the screen locks: changing it at screen-off showed the swap (David: "switching
+ * twice"). One receiver for the whole app, and at most one change every few seconds.
  * Only the wallpaper: Android's own lock, PIN and emergency call are untouched.
  */
 object LockScreen {
     private const val TAG = "TLP/LockScreen"
     private val bg = Executors.newSingleThreadExecutor()
     private fun prefs(c: Context) = c.getSharedPreferences("tlp.lockscreen", Context.MODE_PRIVATE)
+
+    private val started = java.util.concurrent.atomic.AtomicBoolean(false)
+    @Volatile private var lastSet = 0L
+
+    /** Listens for unlocks for the life of the app; safe to call from every onCreate. */
+    fun start(c: Context) {
+        if (!started.compareAndSet(false, true)) return
+        val app = c.applicationContext
+        val rx = object : android.content.BroadcastReceiver() {
+            override fun onReceive(ctx: Context, i: android.content.Intent) {
+                if (i.action == android.content.Intent.ACTION_USER_PRESENT) refresh(app)
+            }
+        }
+        val f = android.content.IntentFilter(android.content.Intent.ACTION_USER_PRESENT)
+        if (android.os.Build.VERSION.SDK_INT >= 33) app.registerReceiver(rx, f, Context.RECEIVER_EXPORTED) // system-only broadcast
+        else app.registerReceiver(rx, f)
+    }
 
     fun enabled(c: Context) = prefs(c).getBoolean("on", true)
 
@@ -32,6 +51,9 @@ object LockScreen {
     fun refresh(c: Context) {
         val app = c.applicationContext
         if (!enabled(app) || Inspiration.folder(app) == null) return
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lastSet < 5_000) return
+        lastSet = now
         bg.execute {
             try {
                 // a new picture every lock, stepping through its own shuffled order (everything once, then reshuffled)
