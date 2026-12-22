@@ -1,0 +1,69 @@
+/* The paper clipped between the two steel jaws. Keep the physical switches separate. */
+.music-score-raster button[data-music-target=airs]{
+ left:60%;top:32.55%;width:60%;height:21.8%;border-radius:6px;
+}
+.music-score-raster button[data-music-target=airs]:active{background:#ffe5a026}
+#room[data-airs]{
+ --ink:#202f40;--red:#983714;--blue:#134563;--rule:#7760444d;
+ background:linear-gradient(110deg,#ece2cb,#faf4e4 48%,#eee4cf 88%,#e0d4bc);
+ color:var(--ink);padding:8px max(14px,calc((100% - 410px)/2)) 20px;
+ font:15px/1.28 system-ui,sans-serif;
+}
+#room[data-airs]::before{
+ content:"";inset:0;position:fixed;pointer-events:none;opacity:.11;z-index:2;
+ background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 145 145' width='145' height='145' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence baseFrequency='.76' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23g)' opacity='.92' d='M0 0h145v145H0z'/%3E%3C/svg%3E");
+}
+#room[data-airs] button{
+ color:var(--blue);border:none;background:transparent;padding:3px 5px;margin:0;
+ font:600 14px/1.16 system-ui,sans-serif;min-height:44px;cursor:pointer;
+}
+#room[data-airs] button:focus-visible{outline:2px solid var(--red);outline-offset:-2px}
+#room[data-airs] [hidden]{display:none!important}
+#room[data-airs] #back{position:absolute;font-size:26px;padding:0;width:44px;z-index:1}
+#room[data-airs] #roomTitle{font:700 40px/44px TLPHand,cursive;text-align:center;margin:0;transform:rotate(-3deg)}
+.airs{max-width:410px;margin:0 auto}
+.airs .air-index,.airs .source,.airs .exercise>div,.airs .transport{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.airs .air-index{border-bottom:1px solid var(--rule)}
+#room[data-airs] button[aria-pressed=true]{color:var(--red);text-decoration:underline;text-underline-offset:4px}
+#room[data-airs] button:active{background-color:#c29c5929}
+.airs .leaf{padding:13px 0 0}
+.airs .source,#room[data-airs] small{
+ font:600 10px/1.3 monospace;letter-spacing:1.4px;color:#73472e;
+}
+.airs [data-id=name]{
+ font:italic 22px/1.3 Georgia,serif;white-space:nowrap;text-overflow:ellipsis;
+ overflow:hidden;margin:4px 0 0;
+}
+.airs [data-id=score] svg{width:100%;display:block;overflow:visible}
+.airs .ink{color:var(--ink);stroke:currentColor;stroke-width:1.75;fill:currentColor;stroke-linecap:round}
+.airs .staff,.airs .rule{stroke:#514836b3;stroke-width:.9;fill:none}
+.airs .rule{stroke-width:1.4}
+.airs svg text{font-family:serif;text-anchor:middle;stroke:none}
+.airs svg text.pitch{font:600 11px system-ui,sans-serif}
+.airs .ink.sounding{color:#bd3712;filter:drop-shadow(0 0 2px #fb970055)}
+.airs .ink.sounding ellipse{fill:currentColor}
+.airs .transport{border-block:1px solid var(--rule);margin-top:8px}
+.airs .transport button{flex:1}
+.airs .transport button+button{border-left:1px solid var(--rule)!important}
+#room[data-airs] [data-id=play]{background:var(--blue);color:#fffbef}
+#room[data-airs] [data-id=next],#room[data-airs] [data-id=original]{
+ width:100%;border-bottom:1px solid var(--rule);font-size:16px
+}
+#room[data-airs] button:disabled{display:none}
+.airs .exercise{padding:3px 3px 12px}
+#room[data-airs] .exercise h2,#room[data-airs] .air-bank h2{
+ font:700 29px/1.08 TLPHand,cursive;margin:0 0 4px;color:var(--red);
+}
+#room[data-airs] .exercise p{font:17px/1.29 Georgia,serif;margin:0;text-wrap:pretty}
+.airs .foot{border-top:1px solid var(--rule)}
+.airs .air-bank{margin:12px 0 0}
+#room[data-airs] .air-bank p,.airs .air-status{font:14px/1.4 system-ui,sans-serif;margin:8px 0}
+#room[data-airs] [data-id=files]{color:#fff;background:var(--blue);padding-inline:10px}
+#room[data-airs] [data-id=remove]{color:var(--red)}
+.airs .air-status{color:var(--red)}
+@media(max-height:600px){
+ #room[data-airs] #roomTitle{font-size:34px}
+ .airs .leaf{padding-top:7px}
+ #room[data-airs] .exercise p{font-size:16px}
+ .airs [data-id=score] svg{max-height:115px}
+}
