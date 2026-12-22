@@ -30,14 +30,14 @@ const fs=require('node:fs');
  for(const [i,m] of [57,60,62,64,62,60,57].entries()){
   for(let j=0;j<2800;j++)out.writeInt16LE(Math.round(12000*Math.sin(j*2*Math.PI*440*2**((m-69)/12)/8000)),44+(8000+3200*i+j)*2);
  }
- await p.locator('.air-bank input').setInputFiles({name:'QA humming.wav',mimeType:'audio/wav',buffer:out});
+ await p.locator('.air-bank input').setInputFiles({name:'QA humming.m4a',mimeType:'audio/mp4',buffer:fs.readFileSync('tools/airs-test.m4a')});
  await p.waitForTimeout(1400);
  console.log('result',await p.locator('.air-status').textContent());
  await p.screenshot({path:'score-memo.png'});
  assert.equal(await btn('score').getAttribute('aria-label'),'A3, C4, D4, E4, D4, C4, A3');
  await btn('original').click();await p.waitForTimeout(220);
  await p.locator('#back').click();assert.equal(await p.locator('.airs').count(),0);
- await sheet.click();assert.equal(await btn('name').textContent(),'QA humming.wav');
+ await sheet.click();assert.equal(await btn('name').textContent(),'QA humming.m4a');
  await p.setViewportSize({width:300,height:510});
  await p.screenshot({path:'score-small.png'});
  console.log('Browser integration passed');
