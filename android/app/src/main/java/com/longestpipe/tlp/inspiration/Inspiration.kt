@@ -151,6 +151,9 @@ object Inspiration {
         }
     }
 
+    /** The item at a position of its own (the lock screen counts locks, not minutes). Blocking. */
+    fun at(c: Context, position: Long): Today? = pick(c, position, 0)
+
     /** This minute's item (blocking). */
     fun today(c: Context): Today? = pick(c, minuteNow(), skips(c, dayString()))
 
