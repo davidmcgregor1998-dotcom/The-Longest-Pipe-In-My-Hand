@@ -14,9 +14,7 @@ Verdict: "elite". Logged so a later session can pick the ideas up.
   written in the fog, after Pauline Oliveros's Deep Listening.
 
 ## Ideas, not built
-- **Many more drinks**, once there are more services than four: a flagon, mead in a (see-through)
-  Viking horn, champagne flute, espresso martini, half-pint, IPA flagon. Pick favourites rather
-  than only beer. Needs more streaming services/apps to map to (Tidal, YouTube Music, radio…).
+- ~~**Many more drinks**~~ — dropped (David, 22 Dec).
 - **Bubble Solution idea-generation app** (as a band tool).
 - **Potion-making app**: mixing ingredients/drinks as play.
 - **Powder Game for music**: the old browser sandbox (falling powders, elements reacting) as a
@@ -24,7 +22,6 @@ Verdict: "elite". Logged so a later session can pick the ideas up.
   game and this are one thing.
 
 ## Open questions
-- How many glasses fit on the tray before it stops working on the Jelly Star's screen.
 - Which drink goes with which app (Bandcamp was argued between mead, IPA flagon and hipster IPA).
 
 ## For design (ChatGPT): where the pub lives
