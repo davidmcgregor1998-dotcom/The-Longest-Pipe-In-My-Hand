@@ -116,7 +116,18 @@ class InspirationActivity : ComponentActivity() {
                 add("NEXT →", 1)
             })
         }
-        actions.addView(Ui.button(this, "CHANGE FOLDER") { pickFolder.launch(Inspiration.folder(this)) })
+        // 23 Dec: kept away from PREVIOUS / NEXT (it was always being hit by accident), small, and it asks first
+        actions.addView(Ui.text(this, "change folder…", 11f, Ui.DIM).apply {
+            gravity = android.view.Gravity.END
+            setPadding(0, Ui.dp(context, 72f), 0, Ui.dp(context, 12f))
+            isClickable = true
+            setOnClickListener {
+                android.app.AlertDialog.Builder(this@InspirationActivity, android.R.style.Theme_Material_Dialog_NoActionBar)
+                    .setMessage("Choose a different folder for the wallet?")
+                    .setPositiveButton("Choose folder") { _, _ -> pickFolder.launch(Inspiration.folder(this@InspirationActivity)) }
+                    .setNegativeButton("Cancel", null).show()
+            }
+        })
     }
 
     private fun showImage(t: Inspiration.Today) {
