@@ -143,7 +143,6 @@ class MainActivity : ComponentActivity() {
         } else {
             webView?.onResume()
         }
-        webView?.resumeTimers()
         updateSensors()
         if (pendingUnlock) deliverUnlock()
         refreshWallet() // the hour may have changed, or a skip happened
@@ -241,9 +240,6 @@ class MainActivity : ComponentActivity() {
         tiltSource.stop() // never listen while the home screen is not in front
         gyreFeed.stop()
         webView?.onPause()
-        // onPause doesn't stop the page's JavaScript; this does, so its clock and wallet ticks don't run
-        // on in the background while other apps are in front (battery, 23 Dec)
-        webView?.pauseTimers()
         super.onPause()
     }
 
