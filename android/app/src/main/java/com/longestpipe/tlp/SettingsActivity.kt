@@ -150,6 +150,12 @@ class SettingsActivity : ComponentActivity() {
                 add(Row.Action("LOCK SCREEN SHOWS GREATEST PICTURES EVER · ${if (lockOn) "ON" else "OFF"}", highlight = lockOn) {
                     com.longestpipe.tlp.inspiration.LockScreen.setEnabled(ctx, !lockOn); refresh()
                 })
+                val crash = TLPApp.crashFile(ctx)
+                if (crash.isFile) add(Row.Action("LAST CRASH · " + crash.readLines().firstOrNull().orEmpty().substringAfter("· ").substringBefore(" ·") + " · TAP TO COPY", highlight = true) {
+                    val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("TLP crash", crash.readText()))
+                    android.widget.Toast.makeText(ctx, "COPIED · PASTE IT TO CLAUDE", android.widget.Toast.LENGTH_LONG).show()
+                })
                 add(Row.Action("SEND TO INBOX (FOR YOUR ASSISTANT) · " + (com.longestpipe.tlp.inbox.Inbox.folderName(ctx)?.uppercase() ?: "NO FOLDER YET")) {
                     startActivity(android.content.Intent(ctx, com.longestpipe.tlp.inbox.InboxActivity::class.java))
                 })
