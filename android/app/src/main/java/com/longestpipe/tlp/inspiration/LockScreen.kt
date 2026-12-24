@@ -27,6 +27,7 @@ object LockScreen {
 
     /** Listens for unlocks for the life of the app; safe to call from every onCreate. */
     fun start(c: Context) {
+        if (!enabled(c)) return
         if (!started.compareAndSet(false, true)) return
         val app = c.applicationContext
         val rx = object : android.content.BroadcastReceiver() {
@@ -39,11 +40,12 @@ object LockScreen {
         else app.registerReceiver(rx, f)
     }
 
-    fun enabled(c: Context) = prefs(c).getBoolean("on", true)
+    // 24 Dec: off by default (new key) — the freezes began with this feature; on again only by choice
+    fun enabled(c: Context) = prefs(c).getBoolean("on2", false)
 
     fun setEnabled(c: Context, on: Boolean) {
-        prefs(c).edit().putBoolean("on", on).apply()
-        if (on) refresh(c)
+        prefs(c).edit().putBoolean("on2", on).apply()
+        if (on) { start(c); refresh(c) }
         else bg.execute { runCatching { WallpaperManager.getInstance(c).clear(WallpaperManager.FLAG_LOCK) } } // back to the phone's own
     }
 
