@@ -1,0 +1,22 @@
+/* Photo-score module, independent of the accepted home skin. */
+.music-raster-set[hidden],.music-legacy-set[hidden]{display:none!important}
+.music-score-raster{position:relative;aspect-ratio:795/1672;width:100%}
+.music-score-raster>img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.music-score-raster button{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:18%;height:8.6%;min-width:44px;min-height:44px;border:0;background:none;padding:0;touch-action:manipulation}
+.music-score-raster button:active svg{transform:translateY(1px);opacity:.65}
+.music-score-raster svg{width:23px;height:23px;pointer-events:none}
+.music-inlet,.music-outlet{display:block;width:100%;height:auto;pointer-events:none}
+.music-inlet{aspect-ratio:795/148}.music-outlet{aspect-ratio:795/220}
+
+.music-chamber{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 0;align-items:start}
+.music-chamber .music-chamber-key{min-height:100px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:1px solid #89918c;background:#eeece2;color:#333b38;border-radius:2px;font:13px Arial,sans-serif;text-align:center}
+.music-chamber-mark{display:grid;place-items:center;width:46px;height:46px;border:1px solid #6f7d7d;background:#c8d7d5;color:#34413e;font:22px monospace}
+.music-chamber-key[data-kind=bandcamp] .music-chamber-mark{background:#b4d6d9}
+.music-chamber-key[data-kind=soundcloud] .music-chamber-mark{background:#e8baaa}
+.music-chamber-key[data-kind=spotify] .music-chamber-mark{background:#b9ceac}
+.music-chamber-key[data-kind=nts] .music-chamber-mark{background:#252b2a;color:#fff;font-size:14px}
+.music-chamber small{grid-column:1/-1;min-height:1.2em}
+
+/* Making room: the phone's own music apps, their icons stuck on the glass beside the written name */
+.music-chamber-key .making-icon{width:28px;height:28px;border-radius:6px;margin:0 10px 0 0;flex:none}
+.fog-room .chamber .music-chamber-key img.making-icon{border:0;box-shadow:0 2px 5px #0003;transform:rotate(-2deg);max-width:none;margin:0 12px 0 2px;display:block;width:30px;height:30px}

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 795 332">
+ <defs>
+  <linearGradient id="nickel">
+   <stop stop-color="#4a403b"/><stop offset=".18" stop-color="#928479"/><stop offset=".28" stop-color="#c7bdb4"/><stop offset=".39" stop-color="#877770"/><stop offset=".62" stop-color="#fffdf8"/><stop offset=".72" stop-color="#beb1a7"/><stop offset=".95" stop-color="#6b5b53"/><stop offset="1" stop-color="#3d3027"/>
+  </linearGradient>
+  <linearGradient id="skin" x1="0" y1="0" x2=".45" y2="1">
+   <stop stop-color="#fff"/><stop offset=".11" stop-color="#99b9ff"/><stop offset=".22" stop-color="#3543ff"/><stop offset=".38" stop-color="#7cf9ff"/><stop offset=".53" stop-color="#f7ffff"/><stop offset=".59" stop-color="#ea8cfe"/><stop offset=".74" stop-color="#5000db"/><stop offset=".88" stop-color="#22104c"/><stop offset="1" stop-color="#33f5ee"/>
+  </linearGradient>
+  <g id="o" fill="none">
+   <ellipse rx="64" ry="41" stroke="#241346" stroke-width="39"/>
+   <ellipse rx="64" ry="41" stroke="url(#skin)" stroke-width="35"/>
+   <path d="M-66 -8Q-42 -64 42 -37" stroke="#fff" stroke-width="6"/>
+   <path d="M-42 36Q22 57 66 13" stroke="#ffaffe" stroke-width="3"/>
+  </g>
+  <path id="s" d="M0-24Q1-2 19 0Q2 3 0 25Q-1 2-21 0Q-1-2 0-24" fill="#fff" stroke="#462cff" stroke-width="2"/>
+ </defs>
+ <g fill="url(#nickel)">
+  <path d="M271 0H377V34H271Z"/><path d="M262 9H386V30H262Z" stroke="#4d423e" stroke-width="2"/>
+  <path d="M318 296H457V332H318Z"/>
+  <path d="M309 291H466V316H309Z" stroke="#4d423e" stroke-width="2"/>
+ </g>
+ <ellipse cx="324" cy="34" rx="53" ry="8" fill="#1c1127"/>
+ <ellipse cx="387" cy="291" rx="78" ry="11" fill="#22133f"/>
+ <path d="M326 31C453 81 228 184 395 292" fill="none" stroke="#4128f5" stroke-width="26"/>
+ <use href="#o" transform="translate(321 79) rotate(21) scale(.86)"/>
+ <use href="#o" transform="translate(359 139) rotate(-31) scale(1.31 1.09)"/>
+ <use href="#o" transform="translate(362 202) rotate(24) scale(.96 1.1)"/>
+ <use href="#o" transform="translate(390 256) rotate(-18) scale(.78 .68)"/>
+ <g fill="none" stroke-width="3">
+  <ellipse cx="360" cy="165" rx="219" ry="45" transform="rotate(-19 360 165)" stroke="#4e38ea" stroke-dasharray="3 7"/>
+  <path d="M146 231C165 277 635 103 549 79" stroke="white"/>
+  <path d="M151 235C178 277 608 126 555 80" stroke="#fb58dc"/>
+ </g>
+ <use href="#s" x="185" y="190"/><use href="#s" x="548" y="86"/><use href="#s" x="495" y="215"/>
+ <circle cx="505" cy="123" r="10" fill="#e4ff20"/><circle cx="248" cy="258" r="6" fill="#1affb3"/>
+</svg>

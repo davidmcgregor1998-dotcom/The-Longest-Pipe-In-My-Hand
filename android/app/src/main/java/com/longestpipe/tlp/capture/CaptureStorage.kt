@@ -17,7 +17,8 @@ object CaptureStorage {
     fun root(context: Context): File =
         context.externalMediaDirs.firstOrNull { it != null } ?: context.filesDir
 
-    fun notes(context: Context) = NoteLog(File(root(context), "Notes/notes.md"))
+    fun notesFile(context: Context) = File(root(context), "Notes/notes.md")
+    fun notes(context: Context) = NoteLog(notesFile(context))
 
     fun recordingsDir(context: Context): File = File(root(context), "Recordings").apply { mkdirs() }
 
@@ -29,5 +30,5 @@ object CaptureStorage {
 
     fun recordings(context: Context): List<File> =
         recordingsDir(context).listFiles { f -> f.isFile && f.name.endsWith(".m4a") && f.length() > 0 }
-            ?.sortedByDescending { it.name }.orEmpty()
+            ?.sortedWith(compareByDescending<File> { it.lastModified() }.thenByDescending { it.name }).orEmpty() // newest first
 }

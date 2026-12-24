@@ -1,0 +1,8 @@
+/* Wet pane stays in screen space. Pipe and controls are never transformed. */
+#land.window-world{inset:0;overflow:hidden;background:#adb8b5;transform:none!important;transition:none;will-change:auto;pointer-events:none}
+.window-camera{position:absolute;inset:0;width:100%;height:100%;display:block}
+.window-camera[hidden],.window-fallback[hidden],#glass[hidden]{display:none!important}
+.window-fallback{position:absolute;inset:-44%;background-position:center;background-size:cover;background-repeat:no-repeat;transform-origin:50% 50%;filter:saturate(.63) contrast(.84);will-change:transform}
+#instrument #fog{background:radial-gradient(ellipse at 42% 45%,#e8eeeb00 24%,#e6ece925 73%,#d4dfde42 100%),linear-gradient(90deg,#e1e9e51a,transparent 35%,#e9eeec15);pointer-events:none}
+#instrument #glass{opacity:.78;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.window-fallback{transform:none!important}}

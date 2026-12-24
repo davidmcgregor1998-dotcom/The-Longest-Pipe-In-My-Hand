@@ -1,10 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Microphone, asked for only the first time voice capture is used.
          Package visibility is limited to launchable activities, which is what a
          home app needs to list and start installed apps. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- voice memos named after the street they were made on; asked once, optional -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- only for the voice memo place lookup (OpenStreetMap); the pages stay local -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- lock screen wallpaper from the Greatest Pictures Ever (switch in Settings) -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- The morning: hide notifications with Do Not Disturb (David grants access), and re-arm after a restart. -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Voice Memos "record what the phone plays": Android's playback capture, started by David each time, with a notification. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <!-- Optional: only works if David grants Usage access in Android settings (Broadcast counts all scrolling time). -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
     <!-- Only for the broadcast "time's up" message; asked for when a session first starts. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <queries>
@@ -12,9 +29,15 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <!-- Listening chamber allowlist (MusicService) -->
+        <package android:name="com.spotify.music" />
+        <package android:name="com.bandcamp.android" />
+        <package android:name="com.ntslive.ntsradio" />
+        <package android:name="com.soundcloud.android" />
     </queries>
 
     <application
+        android:name=".TLPApp"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
@@ -71,6 +94,25 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
+        <activity android:name=".notices.NoticesActivity" android:exported="false"/>
+
+        <!-- Optional: only active if David grants notification access in Android settings. -->
+        <service
+            android:name=".notices.NoticeListener"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <activity android:name=".love.BreathActivity" android:exported="false"/>
+
+        <activity android:name=".love.GuidedActivity" android:exported="false"/>
+
+        <activity android:name=".love.PrayersActivity" android:exported="false"/>
+
         <activity
             android:name=".inspiration.InspirationActivity"
             android:exported="false" />
@@ -124,9 +166,50 @@
             </intent-filter>
         </service>
 
+        <activity android:name=".SettingsActivity" android:exported="false"/>
+
         <activity
             android:name=".AppsActivity"
             android:exported="false"
             android:windowSoftInputMode="stateHidden|adjustResize" />
+            <receiver android:name=".morning.Alarm" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+            <service android:name=".capture.PhoneAudioService" android:exported="false" android:foregroundServiceType="mediaProjection" />
+            <!-- Share inbox (issue #27): preview + confirm, copies into one folder David chose. Not exported. -->
+        <activity android:name=".inbox.InboxActivity" android:exported="false" android:label="Send to inbox" />
+        <!-- "Send to inbox" in other apps' share menus: content:// and text only, forwarded for preview. -->
+        <activity
+            android:name=".inbox.ShareReceiverActivity"
+            android:exported="true"
+            android:label="Send to inbox (TLP)"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+        </activity>
+        <!-- 24 Dec: readable when the home screen won't open -->
+        <activity
+            android:name=".ReportActivity"
+            android:exported="true"
+            android:label="TLP report"
+            android:taskAffinity="com.longestpipe.tlp.report"
+            android:excludeFromRecents="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>

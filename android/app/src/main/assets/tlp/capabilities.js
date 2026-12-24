@@ -12,7 +12,11 @@
       inspiration: true,                          // dispatch {type:'inspiration'} opens today's item
       broadcast: true,                            // broadcast {minutes} opens the session terminal (explicit start)
       music: Object.freeze(['player', 'recordings']), // openMusic {target}
-      assistantApp: true                          // assistant {} hands off to the chosen installed app
+      musicServices: Object.freeze(['spotify', 'bandcamp', 'nts', 'soundcloud']), // openMusicService {service}; missing app → asks
+      assistantApp: true,
+      notices: true,                              // openNotices {}; TLPNotices.set(groups, allowed) is called natively
+      love: Object.freeze(['breathe', 'move', 'glow', 'prayers', 'prayer']), // openLove {target}: native practices + prayer folder                         // assistant {} hands off to the chosen installed app
+      gyreRawMotion: /*GYRE*/false                // TLP.gyreMotion + TLP.gyreAccel are fed (set natively)
     }),
     writable: false,
     configurable: false

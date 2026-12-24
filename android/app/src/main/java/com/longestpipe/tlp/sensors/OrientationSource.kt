@@ -25,6 +25,9 @@ class OrientationSource(
     private val throttle = TiltThrottle()
     private var mode = TiltMode.SHAPED
     private var shaper = TiltShaper()
+    private val unwrap = Unwrap()
+    private val betaFilter = OneEuro()
+    private val gammaFilter = OneEuro()
     private val raw = FloatArray(9)
     private val screen = FloatArray(9)
     private var running = false
@@ -33,7 +36,7 @@ class OrientationSource(
 
     fun start() {
         if (running || sensor == null) return
-        throttle.reset()
+        throttle.reset(); unwrap.reset(); betaFilter.reset(); gammaFilter.reset()
         mode = TiltSettings.mode(activity)
         shaper = when (mode) {
             TiltMode.STEADY -> TiltShaper(baselineSeconds = Float.POSITIVE_INFINITY) // centre fixed at first sample
@@ -59,8 +62,13 @@ class OrientationSource(
             else -> SensorManager.AXIS_X to SensorManager.AXIS_Y
         }
         SensorManager.remapCoordinateSystem(raw, ax, ay, screen)
-        val raw = OrientationMath.tilt(screen)
-        val sent = if (mode == TiltMode.RAW) raw else shaper.shape(e.timestamp, raw)
+        val raw = OrientationMath.tilt(screen) // W3C angles, shown in the readout and sent in RAW mode
+        val sent = if (mode == TiltMode.RAW) raw else {
+            // Continuous gravity-based tilt, unwrapped and jitter-filtered, then re-centred.
+            val g = GravityTilt.of(screen)
+            val smooth = Tilt(betaFilter.filter(e.timestamp, unwrap.next(g.beta)), gammaFilter.filter(e.timestamp, g.gamma))
+            shaper.shape(e.timestamp, smooth)
+        }
         if (throttle.accept(e.timestamp, sent)) onTilt(raw, sent)
     }
 

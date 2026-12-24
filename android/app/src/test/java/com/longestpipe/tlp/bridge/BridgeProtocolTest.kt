@@ -88,6 +88,31 @@ class BridgeProtocolTest {
         rejected("""{"version":1,"type":"openEssential","payload":{"target":["camera"]}}""")
     }
 
+    @Test fun openNoticesTakesNoPayload() {
+        assertEquals(BridgeAction.OpenNotices, accepted("""{"version":1,"type":"openNotices","payload":{}}"""))
+        rejected("""{"version":1,"type":"openNotices","payload":{"package":"com.whatsapp"}}""")
+    }
+
+    @Test fun openLoveClosedTargets() {
+        for (t in listOf("breathe", "move", "glow", "prayers", "prayer")) {
+            assertEquals(BridgeAction.OpenLove(t), accepted("""{"version":1,"type":"openLove","payload":{"target":"$t"}}"""))
+        }
+        rejected("""{"version":1,"type":"openLove","payload":{"target":"archive"}}""")
+        rejected("""{"version":1,"type":"openLove","payload":{"target":"glow","minutes":5}}""")
+        rejected("""{"version":1,"type":"openLove","payload":{}}""")
+    }
+
+    @Test fun openMusicServiceAllowlistOnly() {
+        for (id in listOf("spotify", "bandcamp", "nts", "soundcloud")) {
+            assertEquals(BridgeAction.OpenMusicService(id), accepted("""{"version":1,"type":"openMusicService","payload":{"service":"$id"}}"""))
+        }
+        rejected("""{"version":1,"type":"openMusicService","payload":{"service":"com.spotify.music"}}""")
+        rejected("""{"version":1,"type":"openMusicService","payload":{"service":"https://evil.example"}}""")
+        rejected("""{"version":1,"type":"openMusicService","payload":{"service":"Spotify"}}""")
+        rejected("""{"version":1,"type":"openMusicService","payload":{"service":"spotify","package":"x.y"}}""")
+        rejected("""{"version":1,"type":"openMusicService","payload":{}}""")
+    }
+
     @Test fun openMusicClosedTargets() {
         assertEquals(BridgeAction.OpenMusic("player"), accepted("""{"version":1,"type":"openMusic","payload":{"target":"player"}}"""))
         assertEquals(BridgeAction.OpenMusic("recordings"), accepted("""{"version":1,"type":"openMusic","payload":{"target":"recordings"}}"""))
@@ -118,5 +143,14 @@ class BridgeProtocolTest {
     @Test fun oversizedMessageRejected() {
         val big = "x".repeat(BridgeProtocol.MAX_MESSAGE_CHARS)
         rejected("""{"version":1,"type":"capture","payload":{"pad":"$big"}}""")
+    }
+}
+
+class MorningStepProtocolTest {
+    @org.junit.Test fun morningStepAcceptsOnlyItsStages() {
+        val ok = BridgeProtocol.parse("""{"version":1,"type":"morningStep","payload":{"stage":"pages"}}""")
+        org.junit.Assert.assertEquals(ParseResult.Accepted(BridgeAction.MorningStep("pages")), ok)
+        for (bad in listOf("""{"stage":"sleep"}""", """{}""", """{"stage":"pages","skip":true}"""))
+            org.junit.Assert.assertTrue(BridgeProtocol.parse("""{"version":1,"type":"morningStep","payload":$bad}""") is ParseResult.Rejected)
     }
 }

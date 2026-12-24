@@ -33,24 +33,25 @@ import kotlin.math.min
 object Inspiration {
     private const val TAG = "TLP/Inspiration"
     private const val PREFS = "tlp.inspiration"
-    private const val MAX_ITEMS = 2000
-    private const val MAX_DEPTH = 2
+    private const val MAX_ITEMS = 20000
+    private const val MAX_DEPTH = 8
 
     enum class Kind { IMAGE, TEXT, PDF }
 
     data class Item(val uri: Uri, val name: String, val kind: Kind, val mime: String)
 
     /** The item for the current period (one local hour). [date] is the period key, e.g. 2026-12-14T16. */
-    data class Today(val item: Item, val index: Int, val count: Int, val date: String)
+    data class Today(val item: Item, val index: Int, val count: Int, val date: String, val position: Long)
 
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     fun folder(c: Context): Uri? = prefs(c).getString("folder", null)?.let(Uri::parse)
 
     fun setFolder(c: Context, tree: Uri) {
+        forgetListing()
         c.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        // Release the previous folder's access so only one is ever held.
-        folder(c)?.takeIf { it != tree }?.let {
+        // Release the previous folder's access so only one is ever held (unless the prayer folder uses it too).
+        folder(c)?.takeIf { it != tree && it != com.longestpipe.tlp.love.Prayers.folder(c) }?.let {
             try { c.contentResolver.releasePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: SecurityException) { }
         }
         prefs(c).edit().putString("folder", tree.toString()).putInt("skips", 0).apply()
@@ -62,8 +63,28 @@ object Inspiration {
         return p.getString("salt", null) ?: UUID.randomUUID().toString().also { p.edit().putString("salt", it).apply() }
     }
 
-    /** Rotation period: one local hour (design review on #15). Same item for the whole hour. */
-    fun todayString(): String = SimpleDateFormat("yyyy-MM-dd'T'HH", Locale.UK).format(Date())
+    /** Rotation period: one minute (David, 15 Dec). The period key names the minute. */
+    fun todayString(): String = "m" + minuteNow()
+    fun minuteNow(): Long = System.currentTimeMillis() / 60_000L
+    /** The manual offset expires at local midnight. Keep the old preference keys for upgrades. */
+    private fun dayString(): String = SimpleDateFormat("yyyy-MM-dd", Locale.UK).format(Date())
+
+    // The folder listing is cached for a few minutes: walking the folder every minute is wasteful.
+    // The current time round's random order is cached with it, so a big archive isn't re-shuffled every minute.
+    private class Listing(val at: Long, val items: List<Item>, val salt: String) {
+        @Volatile var round: Pair<Long, IntArray>? = null
+        fun order(cycle: Long): IntArray = round?.takeIf { it.first == cycle }?.second
+            ?: DailyPick.shuffle(items.size, salt, cycle).also { round = cycle to it }
+    }
+    @Volatile private var cached: Listing? = null
+    private fun listCached(c: Context): Listing {
+        val now = System.currentTimeMillis()
+        val salt = salt(c)
+        cached?.let { if (now - it.at < 10 * 60_000L && it.salt == salt) return it }
+        val items = list(c)
+        return Listing(now, items, salt).also { cached = it }
+    }
+    fun forgetListing() { cached = null }
 
     private fun skips(c: Context, date: String): Int {
         val p = prefs(c)
@@ -74,15 +95,19 @@ object Inspiration {
         return p.getInt("skips", 0)
     }
 
-    fun skip(c: Context) {
-        val date = todayString()
-        val n = skips(c, date) + 1
-        prefs(c).edit().putString("skipsDate", date).putInt("skips", n).apply()
+    /** Move from the open item, even if a minute rolled over while reading a poem. */
+    fun browse(c: Context, current: Today, direction: Int): Today? {
+        val minute = minuteNow()
+        val offset = DailyPick.browseOffset(current.position, minute, direction, current.count)
+        prefs(c).edit().putString("skipsDate", dayString()).putInt("skips", offset).apply()
+        return pick(c, minute, offset)
     }
 
     /** Lists the archive (blocking; call off the main thread). Empty if no folder or access was lost. */
-    fun list(c: Context): List<Item> {
-        val tree = folder(c) ?: return emptyList()
+    fun list(c: Context): List<Item> = folder(c)?.let { listTree(c, it) } ?: emptyList()
+
+    /** Lists any folder this app holds access to (also used by the prayer folder). Blocking. */
+    fun listTree(c: Context, tree: Uri): List<Item> {
         val out = ArrayList<Item>()
         return try {
             walk(c, tree, DocumentsContract.getTreeDocumentId(tree), "", 0, out)
@@ -126,13 +151,20 @@ object Inspiration {
         }
     }
 
-    /** This hour's item (blocking). */
-    fun today(c: Context): Today? {
-        val items = list(c)
+    /** The item at a position of its own (the lock screen counts locks, not minutes). Blocking. */
+    fun at(c: Context, position: Long): Today? = pick(c, position, 0)
+
+    /** This minute's item (blocking). */
+    fun today(c: Context): Today? = pick(c, minuteNow(), skips(c, dayString()))
+
+    private fun pick(c: Context, minute: Long, offset: Int): Today? {
+        val listing = listCached(c)
+        val items = listing.items
         if (items.isEmpty()) return null
-        val date = todayString()
-        val i = DailyPick.index(items.size, salt(c), date, skips(c, date))
-        return Today(items[i], i, items.size, date)
+        val p = minute + offset
+        val n = items.size.toLong()
+        val i = listing.order(Math.floorDiv(p, n))[Math.floorMod(p, n).toInt()]
+        return Today(items[i], i, items.size, "m$minute", minute + offset)
     }
 
     fun readText(c: Context, uri: Uri, limit: Int = 200_000): String =
@@ -199,13 +231,20 @@ object Inspiration {
     }
 
     /**
-     * A small WebP for the home wallet, cached per day and skip. Returns the file
+     * A small WebP for the home wallet, cached by minute and rotation offset. Returns the file
      * name (served to the page as /local/<name>), or null if there's no archive.
      * Blocking; call off the main thread. File paths never reach the page.
      */
+    /** The item as a picture at up to [maxSide] (the lock screen uses it). Blocking. */
+    fun fullImage(c: Context, t: Today, maxSide: Int): Bitmap? = when (t.item.kind) {
+        Kind.IMAGE -> decodeImage(c, t.item.uri, maxSide)?.let { fit(it, maxSide) }
+        Kind.PDF -> renderPdfPage(c, t.item.uri, 0, maxSide)
+        Kind.TEXT -> textCard(readText(c, t.item.uri, 4000), t.item.name.substringAfterLast('/').substringBeforeLast('.'))
+    }
+
     fun preview(c: Context): String? {
         val t = today(c) ?: return null
-        val name = "wallet-${t.date}-${skips(c, t.date)}-${t.index}.webp"
+        val name = "wallet-${t.date}-${skips(c, dayString())}-${t.index}.webp"
         val file = File(previewDir(c), name)
         if (file.isFile && file.length() > 0) return name
         val bmp = when (t.item.kind) {
