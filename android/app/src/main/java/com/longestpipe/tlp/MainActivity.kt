@@ -17,6 +17,9 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import androidx.activity.result.contract.ActivityResultContracts
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import androidx.activity.ComponentActivity
@@ -55,8 +58,47 @@ class MainActivity : ComponentActivity() {
     private var diag: android.widget.TextView? = null // optional tilt readout (Apps → TILT DIAGNOSTIC)
     private var loadedMode: InterfaceMode? = null
     private var pageReady = false
+
+    // One-shot access to recordings deliberately selected by the user.
+    // No folder grant, microphone permission or general WebView file access.
+    private var audioSelection: ValueCallback<Array<Uri>>? = null
+    private fun answerAudioPicker(files: Array<Uri>? = null) {
+        val callback = audioSelection
+        audioSelection = null
+        callback?.onReceiveValue(files)
+    }
+    private val audioPicker = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { files ->
+        val selected = files.filter { it.scheme == "content" }.toTypedArray()
+        answerAudioPicker(selected.takeIf { it.isNotEmpty() })
+    }
+    private inner class AudioChooser : WebChromeClient() {
+        override fun onShowFileChooser(
+            view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams
+        ): Boolean {
+            val url = view.url?.let(Uri::parse) ?: return false
+            val review = params.mode == FileChooserParams.MODE_OPEN &&
+                params.acceptTypes.toList() == listOf("application/json")
+            val audio = params.mode == FileChooserParams.MODE_OPEN_MULTIPLE &&
+                params.acceptTypes.toList() == listOf("audio/*")
+            if (view !== webView || !pageReady || !isOwnOrigin(url) ||
+                (!review && !audio) || audioSelection != null) return false
+            audioSelection = callback
+            try {
+                audioPicker.launch(if (review) arrayOf("application/json") else arrayOf("audio/*"))
+            } catch (_: android.content.ActivityNotFoundException) {
+                answerAudioPicker()
+            }
+            return true
+        }
+    }
     private var resumed = false
     private var pendingUnlock = false
+    private val airFiles = com.longestpipe.tlp.airs.AirFiles(this) { state ->
+        if (pageReady) webView?.evaluateJavascript("window.TLPAirLibrary && TLPAirLibrary.status($state)", null)
+    }
+    fun importAirs() = airFiles.pick()
+    fun exportAirMidi(path: String, title: String) = airFiles.export(path, title)
+
     private val router by lazy { ActionRouter(this) }
     private val io = Executors.newSingleThreadExecutor()
     private val tiltSource by lazy { OrientationSource(this, ::onTilt) }
@@ -64,6 +106,7 @@ class MainActivity : ComponentActivity() {
     private val assetLoader by lazy {
         WebViewAssetLoader.Builder()
             .setDomain(ASSET_HOST)
+            .addPathHandler("/airs/", airFiles)
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
             // Today's wallet preview, rendered natively into app-private storage.
             .addPathHandler("/local/", WebViewAssetLoader.InternalStoragePathHandler(this, Inspiration.previewDir(this)))
@@ -125,6 +168,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        answerAudioPicker()
+        airFiles.close()
         io.shutdownNow()
         tiltSource.stop()
         gyreFeed.stop()
@@ -268,6 +313,7 @@ class MainActivity : ComponentActivity() {
             javaScriptCanOpenWindowsAutomatically = false
         }
         wv.webViewClient = InstrumentClient()
+        wv.webChromeClient = AudioChooser()
         wv.addJavascriptInterface(NativeBridge(::onBridgeMessage), "TLPNative")
         val mode = InterfaceMode.get(this)
         val docStart = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
@@ -491,6 +537,7 @@ class MainActivity : ComponentActivity() {
     // --- Fallback -------------------------------------------------------------
 
     private fun releaseWebView() {
+        answerAudioPicker()
         diag = null
         tiltSource.stop()
         pageReady = false

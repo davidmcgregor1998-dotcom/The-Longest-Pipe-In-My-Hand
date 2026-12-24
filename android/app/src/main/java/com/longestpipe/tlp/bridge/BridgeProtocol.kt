@@ -15,6 +15,8 @@ import org.json.JSONTokener
 sealed interface BridgeAction {
     /** openApp with no package: show the native app list. */
     data object OpenAppList : BridgeAction
+    data object ImportAirs : BridgeAction
+    data class ExportAirMidi(val file: String, val title: String) : BridgeAction
 
     /** openApp with a package: launch it only if LauncherApps resolves it. */
     data class OpenApp(val packageName: String) : BridgeAction
@@ -86,6 +88,14 @@ object BridgeProtocol {
             "openApp" -> parseOpenApp(payload)
             "capture" -> parseCapture(payload)
             "openEssential" -> parseEssential(payload)
+            "importAirs" -> if (payload.length() == 0) ParseResult.Accepted(BridgeAction.ImportAirs) else reject("no payload")
+            "exportAirMidi" -> {
+                val file = payload.opt("file") as? String ?: return reject("missing MIDI")
+                val title = payload.opt("title") as? String ?: return reject("missing title")
+                if (payload.length() != 2 || title.length > 180 ||
+                    !com.longestpipe.tlp.airs.AirPacks.MIDI.matches(file)) return reject("invalid MIDI")
+                ParseResult.Accepted(BridgeAction.ExportAirMidi(file, title))
+            }
             "openMusic" -> {
                 val target = payload.opt("target") as? String
                 if (target in MUSIC_TARGETS) ParseResult.Accepted(BridgeAction.OpenMusic(target!!)) else reject("unsupported music target")
