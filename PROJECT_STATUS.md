@@ -2,6 +2,24 @@
 
 Read this document first when resuming work in a new chat or with another coding assistant. It records the actual current branches and test evidence, not just the old default branch.
 
+## Current line — read first (24 Dec 2026)
+
+**Build on `claude/13-safe-line` only.** Since the lock screen picture feature (22 Dec), TLP froze on
+opening ("stopped responding"), then would not open; David uninstalled it and **lost his notes and voice
+memos** (they lived in the app's own folder).
+
+`claude/13-safe-line` = the 22 Dec build (`6bedc2b`, last one that worked on the phone) plus everything
+since **except** the lock screen pictures and the WebView `pauseTimers` change:
+- Lost Airs (both commits), wallet change-folder button, crash/freeze recorder, the "TLP report" icon;
+- **automatic backups**: on leaving home, notes or voice memos, if anything changed, a ZIP goes to
+  Downloads/TLP (survives uninstalling; newest 3 kept; Settings → restore).
+
+`claude/12-gyre-raw-motion` and `chatgpt/air-archive-browser` / `chatgpt/complete-lost-airs` still contain
+the lock screen code — **don't push to or build from them**: every push publishes to the one test link
+and would put the freezing build back on David's phone. Branch new work from `claude/13-safe-line`.
+If David's phone confirms the safe line works, the lock screen feature comes back only after the cause
+of the freeze is found (via the TLP report icon).
+
 ## Current baseline
 
 | Track | Branch / revision | Evidence |
