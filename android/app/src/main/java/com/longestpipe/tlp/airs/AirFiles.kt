@@ -13,7 +13,9 @@ import java.util.concurrent.Executors
 /** Private audio stays outside the web assets and the public repository. */
 class AirFiles(private val activity: ComponentActivity, private val notifyPage: (String) -> Unit) :
     WebViewAssetLoader.PathHandler {
-    private val packs = AirPacks(File(activity.filesDir, "lost-airs"))
+    // lazy (24 Dec): this is built while MainActivity is constructed, before it has a Context;
+    // reading filesDir then crashed TLP on every launch.
+    private val packs by lazy { AirPacks(File(activity.filesDir, "lost-airs")) }
     private val worker = Executors.newSingleThreadExecutor()
     @Volatile private var busy = false
     @Volatile private var message = ""
