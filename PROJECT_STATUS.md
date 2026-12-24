@@ -8,6 +8,11 @@ Read this document first when resuming work in a new chat or with another coding
 opening ("stopped responding"), then would not open; David uninstalled it and **lost his notes and voice
 memos** (they lived in the app's own folder).
 
+**Cause of "won't open at all" found (24 Dec, from the TLP report):** `AirFiles` read `activity.filesDir`
+in a field initialiser while `MainActivity` was being constructed (no Context yet) → NullPointerException
+on every launch. Fixed in `5129bd7` (made lazy). Don't touch Context in constructors or field initialisers
+of activities/their helpers; browser QA can't catch this, only the phone (or an instrumented test) can.
+
 `claude/13-safe-line` = the 22 Dec build (`6bedc2b`, last one that worked on the phone) plus everything
 since **except** the lock screen pictures and the WebView `pauseTimers` change:
 - Lost Airs (both commits), wallet change-folder button, crash/freeze recorder, the "TLP report" icon;
