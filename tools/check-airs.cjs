@@ -43,7 +43,7 @@ function signal(ns,vibrato=0){
  test.equal(await detect(noise,rate),null);
  const html=fs.readFileSync(path.join(dir,'home-v05.html'),'utf8');
  test.match(html,/data-music-target="airs"/);
- test.match(html,/TLPAirs\.mount\(body\)/);
+ test.match(html,/TLPAirLibrary\.mount\(body,dispatch\)/);
  test.match(html,/TLPAirs\.close\(\)/);
  console.log('Lost Airs: 500 tune structures, pitch, timing, silence, drone, noise, cancellation and wiring passed');
 })();

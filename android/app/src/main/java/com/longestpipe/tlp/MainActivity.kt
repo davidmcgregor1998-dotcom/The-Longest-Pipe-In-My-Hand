@@ -76,12 +76,15 @@ class MainActivity : ComponentActivity() {
             view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams
         ): Boolean {
             val url = view.url?.let(Uri::parse) ?: return false
+            val review = params.mode == FileChooserParams.MODE_OPEN &&
+                params.acceptTypes.toList() == listOf("application/json")
+            val audio = params.mode == FileChooserParams.MODE_OPEN_MULTIPLE &&
+                params.acceptTypes.toList() == listOf("audio/*")
             if (view !== webView || !pageReady || !isOwnOrigin(url) ||
-                params.mode != FileChooserParams.MODE_OPEN_MULTIPLE ||
-                params.acceptTypes.toList() != listOf("audio/*") || audioSelection != null) return false
+                (!review && !audio) || audioSelection != null) return false
             audioSelection = callback
             try {
-                audioPicker.launch(arrayOf("audio/*"))
+                audioPicker.launch(if (review) arrayOf("application/json") else arrayOf("audio/*"))
             } catch (_: android.content.ActivityNotFoundException) {
                 answerAudioPicker()
             }
@@ -90,6 +93,12 @@ class MainActivity : ComponentActivity() {
     }
     private var resumed = false
     private var pendingUnlock = false
+    private val airFiles = com.longestpipe.tlp.airs.AirFiles(this) { state ->
+        if (pageReady) webView?.evaluateJavascript("window.TLPAirLibrary && TLPAirLibrary.status($state)", null)
+    }
+    fun importAirs() = airFiles.pick()
+    fun exportAirMidi(path: String, title: String) = airFiles.export(path, title)
+
     private val router by lazy { ActionRouter(this) }
     private val io = Executors.newSingleThreadExecutor()
     private val tiltSource by lazy { OrientationSource(this, ::onTilt) }
@@ -97,6 +106,7 @@ class MainActivity : ComponentActivity() {
     private val assetLoader by lazy {
         WebViewAssetLoader.Builder()
             .setDomain(ASSET_HOST)
+            .addPathHandler("/airs/", airFiles)
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
             // Today's wallet preview, rendered natively into app-private storage.
             .addPathHandler("/local/", WebViewAssetLoader.InternalStoragePathHandler(this, Inspiration.previewDir(this)))
@@ -158,6 +168,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         answerAudioPicker()
+        airFiles.close()
         io.shutdownNow()
         tiltSource.stop()
         gyreFeed.stop()

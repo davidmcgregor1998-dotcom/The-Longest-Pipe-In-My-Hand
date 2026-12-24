@@ -25,7 +25,7 @@ import com.longestpipe.tlp.inspiration.InspirationActivity
 class ActionRouter(private val activity: Activity) {
 
     fun route(action: BridgeAction) {
-        Log.i(TAG, "action $action")
+        Log.i(TAG, "action ${action.javaClass.simpleName}")
         // The morning: only its own steps, Phone, Notes and Camera, whatever the page asks for.
         if (com.longestpipe.tlp.morning.Morning.active(activity) && !com.longestpipe.tlp.morning.MorningRules.permits(action)) {
             (activity as? com.longestpipe.tlp.MainActivity)?.pushMorning(); return
@@ -56,6 +56,8 @@ class ActionRouter(private val activity: Activity) {
             // Hands off to the chosen assistant app. Nothing is sent to it; no account access is claimed.
             BridgeAction.Assistant -> AppChoice.launch(activity, AppRole.ASSISTANT)
             is BridgeAction.Broadcast -> activity.startActivity(BroadcastActivity.intent(activity, action.minutes))
+            BridgeAction.ImportAirs -> (activity as? com.longestpipe.tlp.MainActivity)?.importAirs()
+            is BridgeAction.ExportAirMidi -> (activity as? com.longestpipe.tlp.MainActivity)?.exportAirMidi(action.file, action.title)
             is BridgeAction.OpenMusic ->
                 if (action.target == "player") AppChoice.launch(activity, AppRole.MUSIC)
                 else activity.startActivity(CaptureActivity.intent(activity, CaptureActivity.MODE_RECORDINGS))
