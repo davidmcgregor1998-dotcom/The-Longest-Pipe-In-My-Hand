@@ -1,0 +1,23 @@
+name: Lost Airs browser QA
+on:
+  push:
+    branches: [chatgpt/air-archive-browser]
+permissions:
+  contents: read
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          npm install --no-save --ignore-scripts playwright-core@1.55.0
+          node tools/air-archive-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: score-screens
+          path: score-*.png
+          retention-days: 2
