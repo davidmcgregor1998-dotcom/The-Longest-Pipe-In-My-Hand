@@ -1,5 +1,7 @@
 # The Longest Pipe (In My Hand)
 
+> **Resuming development?** Read [PROJECT_STATUS.md](PROJECT_STATUS.md) first for the current working branch, latest tested Android build, open work and handover protocol. The default branch is not necessarily the latest launcher.
+
 An Android home environment for the Unihertz Jelly Star. A handheld instrument, not a dashboard, wellness app, mascot or endless feed.
 
 ## First experiment
