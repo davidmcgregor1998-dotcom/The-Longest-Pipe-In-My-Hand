@@ -6,20 +6,20 @@ Read this document first when resuming work in a new chat or with another coding
 
 | Track | Branch / revision | Evidence |
 | --- | --- | --- |
-| Current working source (including the browser QA) | [chatgpt/air-archive-browser](../../tree/8e7f0f9d46913be6a30794e379aa9638e34a4861) · `8e7f0f9` | [Browser QA passed](../../actions/runs/51475395577) |
-| Last tested Android launcher | [chatgpt/complete-lost-airs](../../tree/933fc623a3052e5f21fc719fa90cf655f9c57b0b) · `933fc62` | [Android build, unit tests and lint passed](../../actions/runs/51475327664) |
-| Claude's latest Android baseline | [claude/12-gyre-raw-motion](../../tree/23149b0b4413a13aa75792558167001b78b635c6) · `23149b0` | [PR #21](../../pull/21) |
+| Current working source (including the browser QA) | [chatgpt/air-archive-browser](https://github.com/davidmcgregor1998-dotcom/The-Longest-Pipe-In-My-Hand/tree/8e7f0f9d46913be6a30794e379aa9638e34a4861) · `8e7f0f9` | [Browser QA passed](https://github.com/davidmcgregor1998-dotcom/The-Longest-Pipe-In-My-Hand/actions/runs/51475395577) |
+| Last tested Android launcher | [chatgpt/complete-lost-airs](https://github.com/davidmcgregor1998-dotcom/The-Longest-Pipe-In-My-Hand/tree/933fc623a3052e5f21fc719fa90cf655f9c57b0b) · `933fc62` | [Android build, unit tests and lint passed](https://github.com/davidmcgregor1998-dotcom/The-Longest-Pipe-In-My-Hand/actions/runs/51475327664) |
+| Claude's latest Android baseline | [claude/12-gyre-raw-motion](https://github.com/davidmcgregor1998-dotcom/The-Longest-Pipe-In-My-Hand/tree/23149b0b4413a13aa75792558167001b78b635c6) · `23149b0` | [PR #21](https://github.com/davidmcgregor1998-dotcom/The-Longest-Pipe-In-My-Hand/pull/21) |
 | Default branch before this handover | `a1744c6` | Older launcher foundation; not the current test build |
 
 The browser QA branch is exactly one commit ahead of the complete-archive Android branch (browser workflow and QA tool only). The complete-archive branch descends from the latest Claude baseline above. Do not start new work from main without checking the stacked PRs. Do not merge or overwrite branches automatically. Coordinate Android and prototype changes; preserve the newer launcher, backup and prayer work.
 
-The [latest test APK](../../releases/download/latest-test-build/the-longest-pipe.apk) was verified on the release page as branch `chatgpt/complete-lost-airs`, commit `933fc62`, published 24 Dec 2026 at 00:43 UTC. This URL is rolling: always check the [release notes](../../releases/tag/latest-test-build) before recommending an install. The linked Android run retains the exact APK artifact until its expiry. Physical-device testing remains outstanding.
+The [latest test APK](https://github.com/davidmcgregor1998-dotcom/The-Longest-Pipe-In-My-Hand/releases/download/latest-test-build/the-longest-pipe.apk) was verified on the release page as branch `chatgpt/complete-lost-airs`, commit `933fc62`, published 24 Dec 2026 at 00:43 UTC. This URL is rolling: always check the [release notes](https://github.com/davidmcgregor1998-dotcom/The-Longest-Pipe-In-My-Hand/releases/tag/latest-test-build) before recommending an install. The linked Android run retains the exact APK artifact until its expiry. Physical-device testing remains outstanding.
 
 ## LOST AIRS — implemented, awaiting phone acceptance
 
 The clipped music paper opens the private archive reader. It supports a full unfiltered random draw, a recording browser, year/search/pitch/MIDI/favourite filters, stable-ID favourites, pitch contours and details with supplied dates, original audio playback (including from the analysed passage), and saving supplied MIDI. Games and the existing short-memo sketches remain separately available. Nothing plays until explicitly requested.
 
-See the [archive feature guide](../../blob/8e7f0f9d46913be6a30794e379aa9638e34a4861/docs/ideas/air-library.md). The private archive consists of two intact ZIPs imported through the Android document picker. The APK includes the reader code but intentionally excludes the owner's recordings, catalogue, pitch data and MIDI. Import either part first, or both at once. Keep both source ZIPs locally for future reinstall and backup.
+See the [archive feature guide](https://github.com/davidmcgregor1998-dotcom/The-Longest-Pipe-In-My-Hand/blob/8e7f0f9d46913be6a30794e379aa9638e34a4861/docs/ideas/air-library.md). The private archive consists of two intact ZIPs imported through the Android document picker. The APK includes the reader code but intentionally excludes the owner's recordings, catalogue, pitch data and MIDI. Import either part first, or both at once. Keep both source ZIPs locally for future reinstall and backup.
 
 The two private packs were independently checked against their shared manifest on 24 Dec: 778 unique audio files (390 + 388), 98 supplied MIDI files across 97 recordings. Every stored audio and MIDI file matched its manifest SHA-256, sizes matched for audio, no extra/duplicate ZIP names were present, and the catalogues matched byte-for-byte. This is an offline archive integrity check, not a claim of listening to all recordings or confirming pitch accuracy. Never upload the owner's original audio, metadata, MIDI or favourites into this public repository. Use fictitious or silent test fixtures in CI.
 
@@ -41,7 +41,7 @@ The two private packs were independently checked against their shared manifest o
 
 ## Design canon / outstanding work
 
-The detailed design handover is [CLAUDE_HANDOFF.md at the current source revision](../../blob/8e7f0f9d46913be6a30794e379aa9638e34a4861/CLAUDE_HANDOFF.md). It covers the finite vertical object, tactile materials, cloth motion, two hair cuttings, landscape, wallet, note capture, music and Gyre, prayers and Love, and the eventual desktop Pipe Editor. Retain the paper's functional archive rather than reverting to a decorative sheet. Keep touch alternatives, normal Android essentials, private data and recovery accessible.
+The detailed design handover is [CLAUDE_HANDOFF.md at the current source revision](https://github.com/davidmcgregor1998-dotcom/The-Longest-Pipe-In-My-Hand/blob/8e7f0f9d46913be6a30794e379aa9638e34a4861/CLAUDE_HANDOFF.md). It covers the finite vertical object, tactile materials, cloth motion, two hair cuttings, landscape, wallet, note capture, music and Gyre, prayers and Love, and the eventual desktop Pipe Editor. Retain the paper's functional archive rather than reverting to a decorative sheet. Keep touch alternatives, normal Android essentials, private data and recovery accessible.
 
 Next: phone acceptance above, then agree the next implementation task. Larger proposed work includes the editable desktop Pipe Editor, material library, and bounded local-first inspiration sync. These ideas are not claims that future features are implemented.
 
