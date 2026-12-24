@@ -248,6 +248,7 @@ class CaptureActivity : ComponentActivity() {
         fire.running = false
         if (!isChangingConfigurations) saveNote(clear = true) // never lose typed text
         super.onPause()
+        com.longestpipe.tlp.backup.AutoBackup.maybe(this) // a copy in Downloads that survives uninstalling
     }
 
     companion object {

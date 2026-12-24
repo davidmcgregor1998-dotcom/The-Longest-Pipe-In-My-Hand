@@ -195,6 +195,12 @@ class SettingsActivity : ComponentActivity() {
                         "Backed up to\n$where\n\n${r.describe()}\n\nThis file stays if the app is uninstalled. Copy it to your PC to be extra safe."
                     }
                 })
+                val auto = com.longestpipe.tlp.backup.AutoBackup.lastAt(ctx)
+                add(Row.Action("AUTOMATIC BACKUP · " + (if (auto == 0L) "NONE YET" else "LAST " +
+                    java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.UK).format(java.util.Date(auto)).uppercase()) +
+                    " · DOWNLOADS/TLP") {
+                    android.widget.Toast.makeText(ctx, "TLP backs itself up to Downloads/TLP whenever something has changed. Uninstalling doesn't remove it.", android.widget.Toast.LENGTH_LONG).show()
+                })
                 add(Row.Action("RESTORE FROM A BACKUP…") { pickBackup.launch(arrayOf("application/zip", "application/octet-stream")) })
             }
 

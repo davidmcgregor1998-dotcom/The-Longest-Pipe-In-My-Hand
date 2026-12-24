@@ -285,6 +285,7 @@ class MainActivity : ComponentActivity() {
         gyreFeed.stop()
         webView?.onPause()
         super.onPause()
+        com.longestpipe.tlp.backup.AutoBackup.maybe(this) // a copy in Downloads that survives uninstalling
     }
 
     // --- Instrument (WebView) -------------------------------------------------

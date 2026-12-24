@@ -44,8 +44,8 @@ object Backup {
     // --- Export ------------------------------------------------------------------
 
     /** Writes the backup; returns where it went (for the person to read) and what it holds. */
-    fun export(c: Context): Pair<String, Report> {
-        val name = "TLP-backup-" + SimpleDateFormat("yyyyMMdd-HHmm", Locale.UK).format(Date()) + ".zip"
+    fun export(c: Context, prefix: String = "TLP-backup-"): Pair<String, Report> {
+        val name = prefix + SimpleDateFormat("yyyyMMdd-HHmm", Locale.UK).format(Date()) + ".zip"
         return if (Build.VERSION.SDK_INT >= 29) {
             val values = ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, name)
