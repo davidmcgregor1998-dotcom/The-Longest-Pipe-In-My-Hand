@@ -197,5 +197,17 @@
                 <data android:mimeType="*/*" />
             </intent-filter>
         </activity>
+        <!-- 24 Dec: readable when the home screen won't open -->
+        <activity
+            android:name=".ReportActivity"
+            android:exported="true"
+            android:label="TLP report"
+            android:taskAffinity="com.longestpipe.tlp.report"
+            android:excludeFromRecents="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>
