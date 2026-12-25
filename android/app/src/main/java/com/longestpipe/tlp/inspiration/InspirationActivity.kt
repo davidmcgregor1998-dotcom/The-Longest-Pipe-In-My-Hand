@@ -117,9 +117,9 @@ class InspirationActivity : ComponentActivity() {
             })
         }
         // 23 Dec: kept away from PREVIOUS / NEXT (it was always being hit by accident), small, and it asks first
+        // 25 Dec: only the words are tappable; the gap above is a margin, not part of the button
         actions.addView(Ui.text(this, "change folder…", 11f, Ui.DIM).apply {
-            gravity = android.view.Gravity.END
-            setPadding(0, Ui.dp(context, 72f), 0, Ui.dp(context, 12f))
+            setPadding(Ui.dp(context, 6f), Ui.dp(context, 6f), Ui.dp(context, 6f), Ui.dp(context, 6f))
             isClickable = true
             setOnClickListener {
                 android.app.AlertDialog.Builder(this@InspirationActivity, android.R.style.Theme_Material_Dialog_NoActionBar)
@@ -127,6 +127,9 @@ class InspirationActivity : ComponentActivity() {
                     .setPositiveButton("Choose folder") { _, _ -> pickFolder.launch(Inspiration.folder(this@InspirationActivity)) }
                     .setNegativeButton("Cancel", null).show()
             }
+        }, android.widget.LinearLayout.LayoutParams(-2, -2).apply {
+            gravity = android.view.Gravity.END
+            topMargin = Ui.dp(this, 72f); bottomMargin = Ui.dp(this, 12f)
         })
     }
 
