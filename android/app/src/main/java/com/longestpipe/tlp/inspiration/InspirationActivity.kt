@@ -129,7 +129,7 @@ class InspirationActivity : ComponentActivity() {
             }
         }, android.widget.LinearLayout.LayoutParams(-2, -2).apply {
             gravity = android.view.Gravity.END
-            topMargin = Ui.dp(this, 72f); bottomMargin = Ui.dp(this, 12f)
+            topMargin = Ui.dp(this@InspirationActivity, 72f); bottomMargin = Ui.dp(this@InspirationActivity, 12f)
         })
     }
 
